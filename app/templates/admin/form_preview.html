@@ -1,0 +1,4 @@
+{% extends "admin/base.html" %}{% from "applicant/_field.html" import field %}{% block title %}Նախադիտում{% endblock %}
+{% block content %}<h1>Նախադիտում՝ տարբերակ {{ fv.version }}</h1><p class="note">Ուսանողի տեսքը (առանց պահպանման)։ <a href="{{ url_for('admin.form_edit', fid=fv.id) }}">← Վերադառնալ</a></p>
+<form>{% for sec in secs %}<fieldset><legend>{{ sec.name }}</legend>{% for f in sec.fields %}{{ field(f, none, universities, specialties, 1) }}{% if f.condition.field %}<p class="small muted">Ցուցադրվում է, եթե «{{ f.condition.field }}» {{ f.condition.op }} «{{ f.condition.value }}»</p>{% endif %}{% endfor %}</fieldset>{% endfor %}</form>
+{% endblock %}

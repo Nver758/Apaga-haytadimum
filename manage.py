@@ -49,11 +49,15 @@ def cmd_create_admin(a):
     from app.timeutil import now_iso
     app = make()
     db = app.extensions["apaga_db"]
-    pw = os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Գաղտնաբառ (առնվազն 12 նիշ)՝ ")
-    if len(pw) < 12:
-        sys.exit("Գաղտնաբառը կարճ է")
-    db.x("INSERT INTO staff(email,name,password_hash,role,created_at) VALUES(?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash, role=excluded.role, active=1",
-         (a.email.lower(), a.name or a.email, hash_password(pw), a.role, now_iso()))
+    with db.tx():
+        if a.if_empty and db.val("SELECT COUNT(*) FROM staff"):
+            print("Աշխատակից արդեն կա․ սկզբնական ադմինի ստեղծումը բաց է թողնված")
+            return
+        pw = os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Գաղտնաբառ (առնվազն 12 նիշ)՝ ")
+        if len(pw) < 12:
+            sys.exit("Գաղտնաբառը կարճ է")
+        db.x("INSERT INTO staff(email,name,password_hash,role,created_at) VALUES(?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash, role=excluded.role, active=1",
+             (a.email.lower(), a.name or a.email, hash_password(pw), a.role, now_iso()))
     print(f"Աշխատակից {a.email} ({a.role}) պատրաստ է")
 
 
@@ -154,6 +158,7 @@ def main():
     s.add_argument("email")
     s.add_argument("--name")
     s.add_argument("--role", default="admin", choices=["reviewer", "manager", "admin"])
+    s.add_argument("--if-empty", action="store_true", help="Ստեղծել սկզբնական ադմին միայն աշխատակիցների դատարկ աղյուսակի դեպքում")
     s.set_defaults(f=cmd_create_admin)
     s = sub.add_parser("run")
     s.add_argument("--host", default="127.0.0.1")

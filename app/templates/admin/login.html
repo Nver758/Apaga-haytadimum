@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}{% block title %}Մուտք{% endblock %}
+{% block content %}<div class="card" narrow>
+<h1>Աշխատակցի մուտք</h1>
+{% if error %}<p class="note err" role="alert">{{ error }}</p>{% endif %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ next }}">
+<div class="field"><label for="e">Էլ. հասցե</label><input id="e" type="email" name="email" autocomplete="username" required></div>
+<div class="field"><label for="p">Գաղտնաբառ</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
+<button class="btn" type="submit">Մուտք</button></form></div>{% endblock %}

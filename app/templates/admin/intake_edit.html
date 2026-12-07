@@ -1,0 +1,107 @@
+{% extends "admin/base.html" %}{% block title %}{{ intake.name }}{% endblock %}
+{% block content %}
+<h1>{{ intake.name }}</h1>
+<p>Վիճակ՝ <span class="badge">{{ STATE_LABELS[state] }}</span> · Պահված կարգավիճակ՝ {{ STATE_LABELS[intake.status] }}
+{% if rules %} · Հրապարակված կանոններ՝ տարբերակ {{ rules.version }}{% else %} · Կանոնները դեռ հրապարակված չեն{% endif %}
+· Սևագրեր՝ {{ impact }} · Ուղարկված՝ {{ submitted }}</p>
+<p class="note small">Ժամերը մուտքագրվում և ցուցադրվում են Երևանի ժամանակով (Asia/Yerevan)։ Ընդունելությունը բաց է, եթե բացման ժամանակը ≤ սերվերի ժամանակ &lt; փակման ժամանակը։ Փոփոխությունները հանրային էջում, հայտում և սերվերային ստուգումներում կիրառվում են միայն «Հրապարակել կանոնները» գործողությունից հետո։</p>
+
+<section class="card" id="publish"><h2>Հրապարակում</h2>
+{% if diff.first %}<p>Առաջին հրապարակում։ Ակտիվ ուղղություններ՝ {{ diff.added|join(', ') or '—' }}</p>
+{% elif diff.changed or diff.added or diff.removed or diff.window %}
+<p class="note warn"><strong>Կան չհրապարակված փոփոխություններ։</strong>
+{% if diff.window %}<br>Ժամկետները փոխվել են։{% endif %}
+{% if diff.added %}<br>Կավելանան ուղղություններ՝ {{ diff.added|join(', ') }}{% endif %}
+{% if diff.removed %}<br>Կհեռացվեն ուղղություններ՝ {{ diff.removed|join(', ') }} (արդեն ուղարկված հայտերը կպահպանեն իրենց ընտրությունը){% endif %}
+{% if diff.renamed %}<br>Անվանափոխված՝ {{ diff.renamed|join(', ') }}{% endif %}
+{% if diff.changed %}<br>Փոփոխված կարգավորումներ՝ {{ diff.changed|join(', ') }}{% endif %}
+<br>Ազդեցություն՝ {{ impact }} սևագիր կենթարկվի նոր կանոններին ուղարկման պահին, {{ submitted }} ուղարկված հայտ կպահպանի իր տարբերակը։</p>
+{% else %}<p class="badge ok">Հրապարակված տարբերակը համընկնում է կարգավորումներին</p>{% endif %}
+<form method="post" action="{{ url_for('admin.intake_publish', iid=intake.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn accent" type="submit">Հրապարակել կանոնները</button></form>
+{% if intake.status in ('scheduled','open') %}<form method="post" action="{{ url_for('admin.intake_status', iid=intake.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="closed"><button class="btn danger" type="submit">Փակել ընդունելությունը հիմա</button></form>{% endif %}
+{% if intake.status == 'closed' %}<form method="post" action="{{ url_for('admin.intake_status', iid=intake.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="scheduled"><button class="btn secondary" type="submit">Վերաբացել (ըստ ժամկետների)</button></form>{% endif %}
+{% if intake.status in ('closed','draft') %}<form method="post" action="{{ url_for('admin.intake_status', iid=intake.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="to" value="archived"><button class="btn secondary" type="submit">Արխիվացնել</button></form>{% endif %}
+</section>
+
+<section class="card" id="ready"><h2>Բացելուց առաջ պարտադիր ստուգում</h2>
+<p class="small">Յուրաքանչյուր կետ պետք է լրացված լինի կամ բացահայտ որոշված («Որոշված է»՝ օրինակ «շեմ չկա» կամ «Telegram-ը միացնելու ենք ավելի ուշ»)։</p>
+<ul>{% for r in ready %}<li>{% if r.ok %}<span class="badge ok">Լրացված</span>{% elif r.acked %}<span class="badge warn">Բացահայտ որոշված</span>{% else %}<span class="badge err">Բաց է</span>{% endif %} {{ r.label }}
+{% if not r.ok %}<form method="post" action="{{ url_for('admin.intake_ack', iid=intake.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="key" value="{{ r.key }}"><input type="hidden" name="value" value="{{ '' if r.acked else '1' }}"><button class="btn small secondary" type="submit">{{ 'Չեղարկել որոշումը' if r.acked else 'Նշել որպես որոշված' }}</button></form>{% endif %}</li>{% endfor %}</ul>
+</section>
+
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<h2>Հիմնական տվյալներ</h2>
+<div class="row"><div class="field"><label for="nm">Անուն</label><input id="nm" name="name" value="{{ intake.name }}"></div>
+<div class="field"><label for="yr">Տարի</label><input id="yr" name="year" type="number" value="{{ intake.year }}"></div>
+<div class="field"><label for="ay">Ուսումնական տարի</label><input id="ay" name="academic_year" value="{{ intake.academic_year }}"></div></div>
+<div class="row"><div class="field"><label for="op">Բացում (Երևան)</label><input id="op" type="datetime-local" name="opens_at" value="{{ intake.opens_at|local_input }}"></div>
+<div class="field"><label for="cl">Փակում (Երևան)</label><input id="cl" type="datetime-local" name="closes_at" value="{{ intake.closes_at|local_input }}"></div></div>
+
+<h2>Ով կարող է դիմել</h2>
+<fieldset><legend>Ուսուցման ձևի և դիմելու պահի կուրսի թույլատրելի զույգեր</legend>
+<p class="small muted">Յուրաքանչյուր զույգ առանձին է․ օրինակ՝ (առկա, 3) կամ (հեռակա, 4)։ Չնշված համակցությունները թույլատրված չեն։</p>
+{% set cur_pairs = s.allowed_pairs|map(attribute='form')|list %}
+{% for fm in ['full_time','part_time'] %}<div>{{ FORM_LABELS[fm] }}՝ {% for c in range(1,7) %}<label class="check inline-form"><input type="checkbox" name="pair" value="{{ fm }}:{{ c }}" {{ 'checked' if {'form':fm,'course':c} in s.allowed_pairs }}> {{ c }}</label> {% endfor %}</div>{% endfor %}
+</fieldset>
+<div class="field"><label for="acc">Բուհերի/կրթական ծրագրերի հավատարմագրման պահանջ</label><textarea id="acc" name="accreditation_rule">{{ s.accreditation_rule }}</textarea></div>
+<div class="field"><label for="urt">Բուհերի լրացուցիչ պահանջ (ոչ պարտադիր)</label><input id="urt" name="university_rule_text" value="{{ s.university_rule_text }}"></div>
+
+<h2>ՄՈԳ</h2>
+<div class="field"><label for="gp">Տեղեկանքում պահանջվող ժամանակահատվածը</label><input id="gp" name="gpa_period_text" value="{{ s.gpa_period_text }}" placeholder="օր․ 1-ին կուրսից մինչև դիմելու պահը"></div>
+<div class="field"><label for="iyp">Եթե դիմելու պահին կուրսը չի ավարտվել</label><select id="iyp" name="incomplete_year_policy">{% for k, v in policies.items() %}<option value="{{ k }}" {{ 'selected' if s.incomplete_year_policy==k }}>{{ v }}</option>{% endfor %}</select></div>
+<fieldset><legend>Նվազագույն շեմ</legend>
+<label class="check"><input type="checkbox" name="gpa_threshold_enabled" value="1" {{ 'checked' if s.gpa_threshold_enabled }}> Միացնել թվային շեմը (անջատված = «թվային շեմ սահմանված չէ»)</label>
+<div class="row"><div class="field"><label for="gtv">Շեմ</label><input id="gtv" name="gpa_threshold_value" value="{{ s.gpa_threshold_value if s.gpa_threshold_value is not none else '' }}"></div>
+<div class="field"><label for="gts">Սանդղակ</label><select id="gts" name="gpa_threshold_scale"><option value="">—</option>{% for v in ['4','5','10','20','100'] %}<option {{ 'selected' if s.gpa_threshold_scale==v }}>{{ v }}</option>{% endfor %}</select></div>
+<div class="field"><label for="gm">Հաստատված մեթոդ</label><input id="gm" name="gpa_method" value="{{ s.gpa_method }}"></div></div>
+<p class="small muted">Շեմը կիրառվում է միայն նույն սանդղակով ներկայացված ՄՈԳ-ի դեպքում․ այլ սանդղակները ավտոմատ չեն վերահաշվարկվում։</p></fieldset>
+
+<h2>Ուղղություններ</h2>
+<label class="check"><input type="checkbox" name="multi_specialty_enabled" value="1" {{ 'checked' if s.multi_specialty_enabled }}> Թույլատրել մեկից ավելի ուղղության ընտրություն</label>
+<div class="field"><label for="ms">Առավելագույն քանակ</label><input id="ms" type="number" name="max_specialties" value="{{ s.max_specialties }}"></div>
+<label class="check"><input type="checkbox" name="quota_enabled" value="1" {{ 'checked' if s.quota_enabled }}> Օգտագործել քվոտաներ (տեղեկատվական, ավտոմատ մերժում չի կատարվում)</label>
+<div class="table-wrap"><table><tr><th>Ակտիվ</th><th>Ուղղություն</th><th>Ընդհանուր վիճակ</th><th>Քվոտա</th></tr>
+{% for sp in specs %}<tr><td><input type="checkbox" name="spec_{{ sp.id }}" value="1" {{ 'checked' if sp.active }} aria-label="{{ sp.name }}"></td><td><a href="{{ url_for('admin.specialty_edit', sid=sp.id) }}">{{ sp.name }}</a></td>
+<td>{{ SPEC_STATUS[sp.status] }}{% if sp.active and sp.status != 'published' %} <span class="badge warn">չի ցուցադրվի, քանի դեռ հրապարակված չէ</span>{% endif %}</td>
+<td><input name="quota_{{ sp.id }}" value="{{ sp.quota or '' }}" aria-label="Քվոտա {{ sp.name }}"></td></tr>{% endfor %}</table></div>
+
+<h2>Փաստաթղթեր և կցորդներ</h2>
+<div class="field"><label for="dt">Անհրաժեշտ փաստաթղթեր (հանրային տեքստ)</label><textarea id="dt" name="documents_text">{{ s.documents_text }}</textarea></div>
+<label class="check"><input type="checkbox" name="cv_required" value="1" {{ 'checked' if s.cv_required }}> CV-ն պարտադիր է</label>
+<div class="row">{% for k, l in [('max_files','Ֆայլեր (մինչև)'),('max_file_mb','Մեկ ֆայլ, MB'),('max_total_mb','Ընդհանուր, MB'),('max_pdf_pages','PDF էջեր')] %}
+<div class="field"><label for="fl{{ k }}">{{ l }}</label><input id="fl{{ k }}" type="number" name="fl_{{ k }}" value="{{ s.file_limits[k] }}"></div>{% endfor %}</div>
+
+<h2>Ծրագրի պարամետրեր և պայմաններ</h2>
+{% set p = s.program %}
+<div class="row"><div class="field"><label for="p1">Ուսման վարձի աջակցություն, մինչև %</label><input id="p1" name="p_tuition_support_max_pct" value="{{ p.tuition_support_max_pct if p.tuition_support_max_pct is not none else '' }}"></div>
+<div class="field"><label for="p3">Դասընթացի ժամեր</label><input id="p3" name="p_course_hours" value="{{ p.course_hours if p.course_hours is not none else '' }}"></div>
+<div class="field"><label for="p4">Դասընթացի տևողություն</label><input id="p4" name="p_course_duration" value="{{ p.course_duration }}"></div></div>
+<div class="row"><div class="field"><label for="p5">Պրակտիկա, ամիս</label><input id="p5" name="p_internship_months" value="{{ p.internship_months if p.internship_months is not none else '' }}"></div>
+<div class="field"><label for="p6">Պրակտիկա, ժամ/շաբաթ</label><input id="p6" name="p_internship_hours_per_week" value="{{ p.internship_hours_per_week if p.internship_hours_per_week is not none else '' }}"></div></div>
+<div class="field"><label for="p2">Աջակցության հաշվարկի հիմքը</label><textarea id="p2" name="p_tuition_support_basis">{{ p.tuition_support_basis }}</textarea></div>
+<div class="field"><label for="ft">Ֆինանսավորման պայմաններ</label><textarea id="ft" name="funding_terms_text">{{ s.funding_terms_text }}</textarea></div>
+<div class="field"><label for="ob">Մասնակցության պարտավորություններ</label><textarea id="ob" name="obligations_text">{{ s.obligations_text }}</textarea></div>
+<div class="field"><label for="sc">Մասնակցության գրաֆիկ</label><textarea id="sc" name="schedule_text">{{ s.schedule_text }}</textarea></div>
+<div class="field"><label for="ns">Ընտրության հաջորդ փուլերը</label><textarea id="ns" name="next_stages_text">{{ s.next_stages_text }}</textarea></div>
+<label class="check"><input type="checkbox" name="enable_test_status" value="1" {{ 'checked' if s.enable_test_status }}> Միացնել «Թեստային փուլ» կարգավիճակը</label>
+<label class="check"><input type="checkbox" name="enable_interview_status" value="1" {{ 'checked' if s.enable_interview_status }}> Միացնել «Հարցազրույցի փուլ» կարգավիճակը</label>
+<label class="check"><input type="checkbox" name="email_confirmation_enabled" value="1" {{ 'checked' if s.email_confirmation_enabled }}> Ուղարկել հաստատման նամակ</label>
+
+<h2>Telegram հաղորդագրություն</h2>
+{% set tg = s.telegram %}
+<div class="field"><label for="tgm">Բովանդակություն</label><select id="tgm" name="tg_mode">
+<option value="summary" {{ 'selected' if tg.mode=='summary' }}>Ամփոփում (համար, անուն, բուհ, ուղղություն, ձև/կուրս, ժամ)</option>
+<option value="all_answers" {{ 'selected' if tg.mode=='all_answers' }}>Հայտի բոլոր պատասխանները</option>
+<option value="selected" {{ 'selected' if tg.mode=='selected' }}>Ընտրված դաշտեր</option></select></div>
+<div class="field"><label for="tgs">Ընտրված դաշտերի ID-ներ (ստորակետով)</label><input id="tgs" name="tg_selected_fields" value="{{ tg.selected_fields|join(', ') }}"></div>
+{% for k, l in [('include_email','Ներառել էլ. հասցեն'),('include_phone','Ներառել հեռախոսը'),('include_gpa','Ներառել ՄՈԳ-ը'),('notify_on_revision','Ծանուցել լրացումների դեպքում'),('notify_on_status','Ծանուցել կարգավիճակի փոփոխության դեպքում')] %}
+<label class="check"><input type="checkbox" name="tg_{{ k }}" value="1" {{ 'checked' if tg[k] }}> {{ l }}</label>{% endfor %}
+<p class="small muted">ՄՈԳ-ի բնօրինակ կցորդները Telegram չեն ուղարկվում։ «Բացել հայտը» կոճակը պահանջում է աշխատակցի մուտք։</p>
+<div class="actions"><button class="btn" type="submit">Պահպանել (առանց հրապարակման)</button></div>
+</form>
+
+<section class="card"><h2>Հարցաշար</h2>
+<table><tr><th>Տարբերակ</th><th>Վիճակ</th><th>Հրապարակված</th><th></th></tr>
+{% for f in forms %}<tr><td>{{ f.version }}</td><td>{{ {'draft':'Սևագիր','published':'Գործող','superseded':'Նախկին'}[f.status] }}</td><td>{{ f.published_at|short }}</td><td><a href="{{ url_for('admin.form_edit', fid=f.id) }}">Բացել</a></td></tr>{% endfor %}</table>
+</section>
+{% endblock %}

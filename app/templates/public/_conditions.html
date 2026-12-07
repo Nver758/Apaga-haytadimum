@@ -1,0 +1,18 @@
+{% set s = rules.settings %}
+<h2>Գործող ընդունելության պայմանները՝ {{ intake.name }}</h2>
+<dl class="kv">
+  <dt>Ժամկետներ</dt><dd>{{ rules.opens_at|local }} — {{ rules.closes_at|local }}։ Հայտը ընդունվում է մինչև վերջնաժամկետի նշված րոպեն (չներառյալ)։</dd>
+  <dt>Ով կարող է դիմել</dt><dd>{% for p in s.allowed_pairs %}{{ pair_label(p) }}{% if not loop.last %}, կամ {% endif %}{% else %}համակցությունները դեռ հրապարակված չեն{% endfor %}։ Կուրսը հաշվվում է դիմելու պահին։</dd>
+  <dt>Բուհ և կրթական ծրագիր</dt><dd>{{ s.accreditation_rule or 'Հավատարմագրման պահանջը դեռ հրապարակված չէ։' }}{% if s.university_rule_text %}<br>{{ s.university_rule_text }}{% endif %}</dd>
+  <dt>ՄՈԳ-ի տեղեկանք</dt><dd>{{ s.gpa_period_text or 'Պահանջվող ժամանակահատվածը դեռ հրապարակված չէ։' }}
+    {% if s.incomplete_year_policy == 'accept_available' %}<br>Եթե դիմելու պահին կուրսը դեռ չի ավարտվել, ընդունվում է մինչև այդ պահը հասանելի տեղեկանքը։
+    {% elif s.incomplete_year_policy == 'allow_later' %}<br>Եթե դիմելու պահին կուրսը դեռ չի ավարտվել, հնարավոր է տեղեկանքի հետագա լրացում։
+    {% elif s.incomplete_year_policy == 'require_full' %}<br>Պարտադիր է ամբողջական ժամանակահատվածի տեղեկանքը։{% endif %}</dd>
+  <dt>ՄՈԳ-ի շեմ</dt><dd>{% if s.gpa_threshold_enabled %}{{ s.gpa_threshold_value }} ({{ s.gpa_threshold_scale }} միավորանոց սանդղակով, {{ s.gpa_method }}){% else %}Թվային շեմ սահմանված չէ։{% endif %}</dd>
+  <dt>Ուղղությունների ընտրություն</dt><dd>{% if s.multi_specialty_enabled %}մինչև {{ s.max_specialties }} ուղղություն{% else %}մեկ ուղղություն{% endif %}</dd>
+  <dt>CV</dt><dd>{{ 'Պարտադիր' if s.cv_required else 'Ոչ պարտադիր' }}</dd>
+  {% if s.funding_terms_text %}<dt>Ֆինանսավորում</dt><dd>{{ s.funding_terms_text|text }}</dd>{% endif %}
+  {% if s.schedule_text %}<dt>Գրաֆիկ</dt><dd>{{ s.schedule_text|text }}</dd>{% endif %}
+  {% if s.next_stages_text %}<dt>Հաջորդ փուլերը</dt><dd>{{ s.next_stages_text|text }}</dd>{% endif %}
+  <dt>Փաստաթղթեր</dt><dd>{{ s.documents_text|text }}</dd>
+</dl>

@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}{% block title %}Excel{% endblock %}
+{% block content %}<h1>Excel ֆայլեր</h1>
+<p class="note">Յուրաքանչյուր ընդունելության .xlsx ֆայլը պահվում է մասնավոր պահոցում և ավտոմատ թարմացվում է նոր հայտից, լրացումից կամ կարգավիճակի փոփոխությունից հետո (worker-ի միջոցով)։ <strong>Նախկինում ներբեռնված տեղական պատճենը ինքնուրույն չի թարմացվում</strong>․ թարմ տարբերակի համար կրկին ներբեռնիր։ Excel-ը դիտարկման պատճեն է․ դրա ձեռքով խմբագրումը չի փոխում համակարգի տվյալները։</p>
+<div class="table-wrap"><table><tr><th>Ընդունելություն</th><th>Ընթացիկ տարբերակ</th><th>Ստեղծվել է</th><th>Տողեր</th><th>Տվյալների տարբերակ</th><th>Հերթում</th><th></th></tr>
+{% for i, art, pending in items %}<tr><td>{{ i.name }}</td><td>{{ ('v' ~ art.export_version) if art else '—' }}</td><td>{{ art.generated_at|short if art else '—' }}</td><td>{{ art.row_count if art else '' }}</td>
+<td>{{ art.data_version if art else '' }} / {{ i.data_version }}{% if art and art.data_version < i.data_version %} <span class="badge warn">թարմացվում է</span>{% endif %}</td><td>{{ pending }}</td>
+<td>{% if art %}<a class="btn small" href="{{ url_for('admin.export_download', scope=i.id) }}">Ներբեռնել .xlsx</a>{% endif %}
+<a class="btn small secondary" href="{{ url_for('admin.export_csv', iid=i.id) }}">CSV</a>
+<form method="post" action="{{ url_for('admin.export_regenerate', iid=i.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small secondary" type="submit">Վերագեներացնել</button></form></td></tr>{% endfor %}</table></div>
+<h2>Բոլոր ընդունելությունների ընդհանուր ֆայլ</h2>
+{% if all_art %}<p>v{{ all_art.export_version }} · {{ all_art.generated_at|short }} · {{ all_art.row_count }} տող · <a class="btn small" href="{{ url_for('admin.export_download', scope='all') }}">Ներբեռնել</a></p>{% else %}<p>Դեռ ստեղծված չէ։</p>{% endif %}
+{% endblock %}

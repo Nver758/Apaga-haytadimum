@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Ստուգում — {{ intake.name }}{% endblock %}
+{% block content %}
+<h1>Ստուգիր հայտը</h1>
+<p>Ուշադիր դիտիր բոլոր պատասխանները։ Ուղարկելուց հետո դրանք փոփոխել հնարավոր չէ՝ բացառությամբ հիմնադրամի լրացման հարցման։</p>
+{% if errors %}
+<div class="note err" role="alert" tabindex="-1" id="err-summary"><strong>Ուղարկելուց առաջ ուղղիր {{ errors|length }} խնդիր․</strong>
+<ul>{% for sname, rows in secs %}{% for f, v, e, at in rows %}{% if e %}<li><a href="{{ url_for('applicant.apply') }}#step-{{ sec_index[sname] }}">{{ f.label }}</a>՝ {{ e }}</li>{% endif %}{% endfor %}{% endfor %}
+{% if errors._files %}<li>{{ errors._files }}</li>{% endif %}</ul></div>
+{% endif %}
+{% for sname, rows in secs %}
+<section class="card"><h2>{{ sname }} <a class="small" href="{{ url_for('applicant.apply') }}#step-{{ sec_index[sname] }}">Խմբագրել</a></h2>
+<dl class="kv">
+{% for f, v, e, at in rows %}
+  <dt>{{ f.label }}</dt>
+  <dd>{% if f.ftype == 'file' %}{% for x in at %}<div>{{ loop.index }}. {{ x.orig_name }} ({{ (x.size/1024)|round(0)|int }} KB{% if x.pages and x.kind=='pdf' %}, {{ x.pages }} էջ{% endif %})</div>{% else %}<span class="muted">Կցված չէ</span>{% endfor %}
+      {% elif f.ftype == 'consent' %}{{ '✔ ' ~ f.instruction if v == 'Այո' else '— չի նշված' }}
+      {% else %}{{ v or '—' }}{% endif %}
+      {% if e %}<p class="err-text">{{ e }}</p>{% endif %}</dd>
+{% endfor %}
+</dl></section>
+{% endfor %}
+<form method="post" action="{{ url_for('applicant.do_submit') }}" id="submit-form" class="card">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="application_id" value="{{ app.id }}">
+  <input type="hidden" name="submit_key" value="{{ submit_key }}">
+  <label class="check"><input type="checkbox" name="final_confirm" value="1" required> Ստուգել եմ հայտը և ցանկանում եմ ուղարկել այն</label>
+  <div class="actions"><button class="btn accent" type="submit" {{ 'disabled' if errors }}>Ուղարկել հայտը</button>
+    <a class="btn secondary" href="{{ url_for('applicant.apply') }}">Վերադառնալ խմբագրման</a></div>
+  <p id="submit-state" class="note hidden" role="status" aria-live="assertive"></p>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='submit.js') }}"></script>{% endblock %}

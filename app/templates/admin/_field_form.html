@@ -1,0 +1,30 @@
+{% macro fform(fv, f, FTYPES, COND_OPS, fields) %}
+<form method="post" action="{{ url_for('admin.field_save', fid=fv.id, field_id=f.id) if f else url_for('admin.field_save', fid=fv.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% set ro = fv.status != 'draft' %}
+<div class="row">
+ <div class="field"><label>Տեխնիկական ID</label>{% if f %}<code>{{ f.field_key }}</code>{% else %}<input name="field_key" placeholder="custom_..." required>{% endif %}</div>
+ <div class="field"><label>Բաժին</label><input name="section" value="{{ f.section if f else '' }}"></div>
+ <div class="field"><label>Հերթ</label><input type="number" name="sort" value="{{ f.sort if f else 999 }}"></div>
+ <div class="field"><label>Դաշտի տեսակ</label><select name="ftype">{% for k, v in FTYPES.items() %}<option value="{{ k }}" {{ 'selected' if f and f.ftype==k }}>{{ v }}</option>{% endfor %}</select></div>
+</div>
+<div class="field"><label>Վերնագիր / հարցի տեքստ</label><input name="label" value="{{ f.label if f else '' }}" required></div>
+<div class="row"><div class="field"><label>Լրացման հրահանգ</label><textarea name="instruction">{{ f.instruction if f else '' }}</textarea></div>
+<div class="field"><label>«Ինչու է պետք» բացատրություն</label><textarea name="why">{{ f.why if f else '' }}</textarea></div></div>
+<div class="row"><div class="field"><label>Օրինակ (ցուցադրվում է որպես հուշում, չի պահվում որպես պատասխան)</label><input name="example" value="{{ f.example if f else '' }}"></div>
+<div class="field"><label>Սխալի հայերեն տեքստ (ոչ պարտադիր)</label><input name="error_text" value="{{ f.error_text if f else '' }}"></div></div>
+<div class="row"><label class="check"><input type="checkbox" name="required" value="1" {{ 'checked' if f and f.required }}> Պարտադիր</label>
+<label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if not f or f.enabled }}> Ակտիվ (ցուցադրվում է)</label></div>
+<div class="row"><div class="field"><label>Նիշեր՝ նվազ.</label><input name="min_len" value="{{ f.min_len if f and f.min_len is not none else '' }}"></div><div class="field"><label>առավել.</label><input name="max_len" value="{{ f.max_len if f and f.max_len is not none else '' }}"></div>
+<div class="field"><label>Թիվ՝ նվազ.</label><input name="min_val" value="{{ f.min_val if f and f.min_val is not none else '' }}"></div><div class="field"><label>առավել.</label><input name="max_val" value="{{ f.max_val if f and f.max_val is not none else '' }}"></div></div>
+<div class="field"><label>Տարբերակներ (յուրաքանչյուրը նոր տողում՝ «արժեք|պիտակ»)</label><textarea name="options">{% if f %}{% for o in f.options %}{{ o.value }}|{{ o.label }}
+{% endfor %}{% endif %}</textarea></div>
+<fieldset><legend>Պայմանական ցուցադրում</legend><div class="row">
+<div class="field"><label>Ցուցադրել, եթե դաշտը</label><select name="cond_field"><option value="">— միշտ ցուցադրել —</option>{% for o in fields %}{% if not f or o.field_key != f.field_key %}<option value="{{ o.field_key }}" {{ 'selected' if f and f.condition.field==o.field_key }}>{{ o.label }} ({{ o.field_key }})</option>{% endif %}{% endfor %}</select></div>
+<div class="field"><label>պայման</label><select name="cond_op">{% for k, v in COND_OPS.items() %}<option value="{{ k }}" {{ 'selected' if f and f.condition.op==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div class="field"><label>արժեք</label><input name="cond_value" value="{{ f.condition.value if f and f.condition.value is defined else '' }}"></div></div></fieldset>
+<div class="field"><label>Համաձայնության տեսակ (միայն հաստատման վանդակի համար)</label><input name="consent_type" value="{{ f.consent_type or '' if f else '' }}"></div>
+{% if not ro %}<div class="actions"><button class="btn" type="submit" name="action" value="save">Պահպանել</button>
+{% if f %}<button class="btn danger small" type="submit" name="action" value="delete">Ջնջել այս տարբերակից</button>{% endif %}</div>{% endif %}
+</form>
+{% endmacro %}

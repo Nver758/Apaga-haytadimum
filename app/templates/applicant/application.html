@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "applicant/_field.html" import field %}
+{% block title %}Հայտ {{ a.number }}{% endblock %}
+{% block content %}
+{% if submitted %}<div class="note ok" role="status"><strong>Հայտը ստացվել է։</strong> Հայտի համարը՝ <strong>{{ a.number }}</strong>։ Հաստատման նամակը կուղարկվի {{ a.email }} հասցեին։ Համարը նույնականացուցիչ է և ինքնին մուտքի իրավունք չի տալիս։</div>{% endif %}
+<h1>Հայտ {{ a.number }}</h1>
+<p>{{ intake.name }} · Ուղարկվել է՝ {{ a.submitted_at|local }}</p>
+<div class="card"><h2>Կարգավիճակ՝ {{ labels[a.status] }}</h2><p>{{ a.public_status_text }}</p>
+{% if a.status in ('received','docs_review') and next_stages %}<p class="small"><strong>Հաջորդ քայլը․</strong> {{ next_stages }}</p>{% endif %}</div>
+{% for ir in irs %}{% if ir.status == 'open' %}
+<section class="card" id="ir-{{ ir.id }}"><h2>Անհրաժեշտ է լրացում</h2>
+<p class="note warn">{{ ir.message }}</p>{% if ir.due_at %}<p>Վերջնաժամկետ՝ <strong>{{ ir.due_at|local }}</strong></p>{% endif %}
+<form method="post" action="{{ url_for('applicant.respond', app_id=a.id, rid=ir.id) }}" id="ir-form" data-app="{{ a.id }}" data-request="{{ ir.id }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for k in loads(ir.field_keys_json, []) %}{% set f = by_key.get(k) %}{% if f %}
+    {% if f.ftype == 'file' %}<p class="small">Նոր ֆայլերը կփոխարինեն այս բաժնի նախորդ ֆայլերը (նախորդները պահպանվում են պատմության մեջ)։</p>{% endif %}
+    {{ field(f, answers.get(k), universities, specialties, 1) }}
+  {% endif %}{% endfor %}
+  <button class="btn" type="submit">Ուղարկել լրացումը</button>
+</form>
+<script type="application/json" id="apply-config">{{ {"fields": [], "draft": {}, "attachments": [], "limits": limits, "policies": {}, "infoRequest": ir.id}|tojson }}</script>
+</section>
+{% endif %}{% endfor %}
+<section class="card"><h2>Ներկայացված տվյալներ</h2>
+<dl class="kv">{% for f, v in rows %}<dt>{{ f.label }}</dt><dd>{{ v or '—' }}</dd>{% endfor %}</dl>
+<h3>Կցորդներ</h3>
+<ul class="upload-list">{% for x in atts %}<li>{% if x.preview_url %}<img src="{{ x.preview_url }}" alt="{{ x.orig_name }} նախադիտում">{% endif %}
+<div class="meta">{{ x.orig_name }}<br><span class="small muted">{{ (x.size/1024)|round(0)|int }} KB · {{ {'pending':'ստուգումը ընթացքի մեջ է','clean':'ստուգված','dev_unscanned':'ստուգված չէ (փորձնական միջավայր)','infected':'վտանգավոր','error':'ստուգման սխալ'}[x.scan_status] }}</span></div></li>{% else %}<li>Կցորդներ չկան</li>{% endfor %}</ul>
+</section>
+<section class="card"><h2>Պատմություն</h2><ul>{% for h in history %}<li>{{ h.created_at|short }} — {{ labels[h.to_status] }}{% if h.public_text %}․ {{ h.public_text }}{% endif %}</li>{% endfor %}</ul></section>
+<p><a href="{{ url_for('applicant.me') }}">← Իմ էջը</a></p>
+{% endblock %}
+{% block scripts %}{% if irs|selectattr('status','equalto','open')|list %}<script src="{{ url_for('static', filename='apply.js') }}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}{% block title %}Պահպանման ժամկետներ{% endblock %}
+{% block content %}<h1>Պահպանման ժամկետներ</h1>
+<p class="note warn">Ժամկետները պետք է որոշի հիմնադրամը՝ իրավական խորհրդատվությամբ։ Դատարկ դաշտը նշանակում է «սահմանված չէ» և ոչինչ ավտոմատ չի ջնջվում։</p>
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+<div class="row">{% for k, l in [('drafts_days','Սևագրեր (օր, վերջին փոփոխությունից)'),('rejected_days','Չընդունված/հետ վերցված'),('accepted_days','Ընդունված մասնակիցներ'),('files_days','Ֆայլեր (վերջնական կարգավիճակից հետո)'),('backups_days','Պահուստներ')] %}
+<div class="field"><label for="{{ k }}">{{ l }}</label><input id="{{ k }}" name="{{ k }}" type="number" value="{{ r[k] if r[k] is not none else '' }}"></div>{% endfor %}</div>
+<label class="check"><input type="checkbox" name="decided" value="1" {{ 'checked' if r.decided }}> Ժամկետները և քաղաքականությունը հաստատված են հիմնադրամի կողմից</label>
+<button class="btn" type="submit">Պահպանել</button></form>
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn secondary" name="action" value="preview" type="submit">Ցույց տալ թեկնածուները</button></form>
+{% if candidates %}<section class="card"><h2>Թեկնածուներ</h2>{% for label, days, rows in candidates %}<h3>{{ label }} — {{ (days ~ ' օր') if days is not none else 'սահմանված չէ' }}</h3><p>{{ rows|length }} գրառում{% if rows %}՝ {% for r in rows[:20] %}{{ r.number or r.id }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}</p>{% endfor %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger" name="action" value="apply" type="submit">Կիրառել (անանունացնել)</button></form></section>{% endif %}
+{% endblock %}

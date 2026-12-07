@@ -1,0 +1,19 @@
+{# Ընդունելության կարգավիճակ և գործողություն․ կարդում է նույն հրապարակված կանոնները #}
+{% if intake and rules %}
+<div class="card">
+  <p><strong>{{ intake.name }}</strong> — <span class="badge {{ 'ok' if state=='open' else 'warn' }}">{{ state_label }}</span></p>
+  <p class="small">Բացվում է՝ {{ rules.opens_at|local }}<br>Վերջնաժամկետ՝ {{ rules.closes_at|local }}</p>
+  <div class="actions">
+  {% if state == 'open' %}
+    <a class="btn accent" href="{{ url_for('applicant.apply') }}">Դիմել ծրագրին</a>
+    <a class="btn secondary" href="{{ url_for('public.terms') }}">Ծանոթանալ պայմաններին</a>
+  {% else %}
+    <a class="btn" href="{{ url_for('public.next_intake') }}">Տեղեկանալ հաջորդ ընդունելության մասին</a>
+    <a class="btn secondary" href="{{ url_for('public.terms') }}">Ծանոթանալ պայմաններին</a>
+  {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="card"><p>Այս պահին հրապարակված ընդունելություն չկա։</p>
+<div class="actions"><a class="btn" href="{{ url_for('public.next_intake') }}">Տեղեկանալ հաջորդ ընդունելության մասին</a></div></div>
+{% endif %}

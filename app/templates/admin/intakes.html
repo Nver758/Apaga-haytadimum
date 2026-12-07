@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}{% block title %}Ընդունելություններ{% endblock %}
+{% block content %}<h1>Ընդունելություններ</h1>
+<div class="table-wrap"><table><tr><th>Անուն</th><th>Տարի</th><th>Վիճակ</th><th>Ուղարկված հայտեր</th><th></th></tr>
+{% for i, st, n in rows %}<tr><td><a href="{{ url_for('admin.intake_edit', iid=i.id) }}">{{ i.name }}</a></td><td>{{ i.year }}</td><td><span class="badge">{{ STATE_LABELS[st] }}</span></td><td>{{ n }}</td>
+<td><form method="post" action="{{ url_for('admin.intake_duplicate', iid=i.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small secondary" type="submit">Կրկնօրինակել հաջորդ տարվա համար</button></form></td></tr>{% endfor %}</table></div>
+<form method="post" action="{{ url_for('admin.intake_new') }}" class="card filters"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div><label for="n">Նոր ընդունելության անուն</label><input id="n" name="name"></div><div><label for="y">Տարի</label><input id="y" name="year" type="number"></div><div><button class="btn" type="submit">Ստեղծել (Նախագիծ)</button></div></form>
+{% endblock %}

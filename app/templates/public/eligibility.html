@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Ով կարող է դիմել — {{ foundation.name_hy }}{% endblock %}
+{% block content %}
+<h1>{{ page.title }}</h1>
+<div>{{ page.body|text }}</div>
+{% if rules %}
+{% include "public/_conditions.html" %}
+<h2 id="check">Նախնական ստուգում</h2>
+<form method="post" action="{{ url_for('public.eligibility_page') }}#check" class="card" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="field"><label for="sf">Ուսուցման ձև</label>
+    <select id="sf" name="study_form" required><option value="">— ընտրիր —</option>{% for v, l in form_labels.items() %}<option value="{{ v }}" {{ 'selected' if form.get('study_form')==v }}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="cr">Կուրսը դիմելու պահին</label>
+    <p class="help" id="cr-h">Նշիր հիմա սովորող կուրսդ, ոչ թե այն կուրսը, որում կլինես ծրագրի մեկնարկին։</p>
+    <select id="cr" name="course" aria-describedby="cr-h" required><option value="">— ընտրիր —</option>{% for c in range(1,7) %}<option value="{{ c }}" {{ 'selected' if form.get('course')==c|string }}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="un">Բուհ</label>
+    <select id="un" name="university_id"><option value="">— ընտրիր —</option>{% for u in universities %}<option value="{{ u.id }}" {{ 'selected' if form.get('university_id')==u.id|string }}>{{ u.name }}</option>{% endfor %}<option value="other" {{ 'selected' if form.get('university_id')=='other' }}>Իմ բուհը ցանկում չէ</option></select>
+    <label for="uo" class="small mt">Եթե բուհը ցանկում չէ, նշիր անվանումը</label><input id="uo" type="text" name="university_other" value="{{ form.get('university_other','') }}"></div>
+  <div class="field"><label for="sp">Ծրագրի ուղղություն</label>
+    <select id="sp" name="specialty_id"><option value="">— ընտրիր —</option>{% for sp in rules.specialties %}<option value="{{ sp.id }}" {{ 'selected' if form.get('specialty_id')==sp.id|string }}>{{ sp.name }}</option>{% endfor %}</select></div>
+  <button class="btn" type="submit">Ստուգել</button>
+</form>
+{% if result %}
+<div class="note {{ 'ok' if result[0]=='ok' else ('err' if result[0]=='no' else 'warn') }}" role="status" aria-live="polite">
+  <strong>{{ {'ok':'Համապատասխանում է','no':'Չի համապատասխանում հրապարակված պայմաններին','unclear':'Պահանջում է ճշտում'}[result[0]] }}</strong>
+  <ul>{% for m in result[1] %}<li>{{ m }}</li>{% endfor %}</ul>
+  {% if result[0] != 'ok' %}<p>Պարզաբանման համար՝ <a href="mailto:{{ foundation.email }}">{{ foundation.email }}</a>, {{ foundation.phone }}։</p>{% endif %}
+  {% if result[0] != 'no' and state == 'open' %}<p><a class="btn accent" href="{{ url_for('applicant.apply') }}">Դիմել ծրագրին</a></p>{% endif %}
+</div>
+{% endif %}
+{% else %}{% include "_intake_box.html" %}{% endif %}
+{% endblock %}

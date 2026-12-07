@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Ուղղություններ — {{ foundation.name_hy }}{% endblock %}
+{% block content %}
+<h1>Մասնագիտական ուղղություններ</h1>
+{% if rules %}
+<p>Ստորև՝ «{{ intake.name }}» ընդունելության ակտիվ ուղղությունները։ Ուղղության ընտրությունը կոնկրետ կազմակերպությունում աշխատանքի կամ տեղի երաշխիք չէ։</p>
+<form method="get" role="search" class="actions"><label for="q" class="sr-only">Որոնում</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Որոնել ուղղություն"><button class="btn small" type="submit">Որոնել</button></form>
+<div class="grid">
+{% for sp in items %}
+  <article class="card spec-card"><h3>{{ sp.name }}</h3>
+    {% if sp.description %}<p>{{ sp.description }}</p>{% endif %}
+    <p><span class="badge {{ 'ok' if state=='open' else 'warn' }}">{{ 'Ընդունելությունը բաց է' if state=='open' else 'Ընդունելություն՝ ' ~ state_label }}</span></p>
+    {% if state == 'open' %}<a class="btn small" href="{{ url_for('applicant.apply') }}">Դիմել այս ուղղությամբ</a>{% endif %}
+  </article>
+{% else %}<p>Ուղղություններ չեն գտնվել։</p>{% endfor %}
+</div>
+{% else %}{% include "_intake_box.html" %}{% endif %}
+{% endblock %}

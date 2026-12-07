@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}{% block title %}{{ sp.name }}{% endblock %}
+{% block content %}<h1>{{ sp.name }}</h1><p>Վիճակ՝ <span class="badge">{{ SPEC_STATUS[sp.status] }}</span> · Օգտագործված է {{ used }} հայտում{% if used %} (չի ջնջվում, կարող է միայն արխիվացվել){% endif %}</p>
+<form method="post" class="card"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+<div class="field"><label for="n">Անվանում</label><input id="n" name="name" value="{{ sp.name }}"></div>
+<div class="field"><label for="d">Բացատրություն</label><textarea id="d" name="description">{{ sp.description }}</textarea></div>
+<div class="field"><label for="s">Հոմանիշներ</label><input id="s" name="synonyms" value="{{ sp.synonyms }}"></div>
+<div class="field"><label for="o">Դասավորության համար</label><input id="o" type="number" name="sort" value="{{ sp.sort }}"></div>
+<button class="btn" type="submit">Պահպանել</button></form>
+<div class="card"><h2>Վիճակ</h2>{% for k, v in SPEC_STATUS.items() %}{% if k != sp.status %}<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ k }}"><button class="btn small secondary" type="submit">{{ v }}</button></form> {% endif %}{% endfor %}</div>
+<div class="card"><h2>Նախադիտում (հանրային քարտ)</h2><article class="card spec-card"><h3>{{ sp.name }}</h3><p>{{ sp.description }}</p></article></div>
+<div class="card"><h2>Ընդունելություններ</h2><ul>{% for l in links %}<li><a href="{{ url_for('admin.intake_edit', iid=l.id) }}">{{ l.name }}</a> — {{ 'ակտիվ' if l.active else 'ոչ ակտիվ' }}</li>{% endfor %}</ul></div>
+{% endblock %}

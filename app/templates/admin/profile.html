@@ -1,0 +1,15 @@
+{% extends "admin/base.html" %}{% block title %}Իմ հաշիվը{% endblock %}
+{% block content %}<h1>Իմ հաշիվը</h1><p>{{ email }}</p>
+<div class="row">
+<form method="post" class="card"><h2>Գաղտնաբառ</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="password">
+<div class="field"><label for="cur">Ընթացիկ</label><input id="cur" type="password" name="current" autocomplete="current-password"></div>
+<div class="field"><label for="new">Նոր (առնվազն 12 նիշ)</label><input id="new" type="password" name="new" autocomplete="new-password"></div>
+<button class="btn" type="submit">Փոխել</button></form>
+<div class="card"><h2>Երկփուլ հաստատում (TOTP)</h2>
+{% if g.staff.totp_enabled and not secret %}<p class="badge ok">Միացված է</p>{% endif %}
+{% if secret %}<p>Ավելացրու այս բանալին authenticator հավելվածում (Google Authenticator, Aegis և այլն)՝</p><p><code>{{ secret }}</code></p>
+<p class="small muted">otpauth://totp/APAGA:{{ email }}?secret={{ secret }}&amp;issuer=APAGA</p>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="2fa_confirm">
+<div class="field"><label for="tc">Կոդը հավելվածից</label><input id="tc" name="code" inputmode="numeric"></div><button class="btn" type="submit">Հաստատել և միացնել</button></form>
+{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="2fa_start"><button class="btn secondary" type="submit">{{ 'Վերակարգավորել' if g.staff.totp_enabled else 'Միացնել' }}</button></form>{% endif %}
+</div></div>{% endblock %}

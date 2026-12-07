@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}{% block title %}Ինտեգրումներ{% endblock %}
+{% block content %}<h1>Ինտեգրումներ և առաքումների հերթ</h1>
+<div class="row">
+<section class="card"><h2>Կապակցումներ</h2><dl class="kv"><dt>Telegram</dt><dd>{{ conf.telegram }} ({{ conf.telegram_chats }} ստացող)</dd><dt>Էլ. նամակ</dt><dd>{{ conf.email }}</dd>
+<dt>Ֆայլերի ստուգում</dt><dd>{{ conf.scanner }}</dd><dt>Պահոց</dt><dd>{{ conf.storage }}</dd></dl>
+<p class="small muted">Գաղտնի բանալիները այստեղ չեն ցուցադրվում․ դրանք սահմանվում են սերվերի միջավայրի փոփոխականներում (.env)։</p>
+<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="test_telegram"><button class="btn small" type="submit">Ուղարկել թեստային Telegram հաղորդագրություն</button></form>
+<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="reconcile"><button class="btn small secondary" type="submit">Համեմատել և վերականգնել առաջադրանքները</button></form></section>
+<section class="card"><h2>Հերթի վիճակ</h2><table><tr><th>Ալիք</th><th>Վիճակ</th><th>Քանակ</th></tr>{% for r in qrows %}<tr><td>{{ CHANNEL_LABELS[r.channel] }}</td><td>{{ OUTBOX_LABELS[r.status] }}</td><td>{{ r.n }}</td></tr>{% endfor %}</table>
+<p class="small">Հերթի ամենահին առաջադրանք՝ {{ oldest|short }}<br>Վերջին հաջողություն՝ {% for ch, t in last_ok.items() %}{{ CHANNEL_LABELS[ch] }} {{ t|short }}; {% endfor %}</p>
+{% for ch in ['telegram','email','excel'] %}<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="retry_all"><input type="hidden" name="channel" value="{{ ch }}"><button class="btn small secondary" type="submit">Կրկնել ձախողված {{ CHANNEL_LABELS[ch] }}</button></form> {% endfor %}</section>
+</div>
+<form method="get" class="filters card"><div><label for="s">Վիճակ</label><select id="s" name="status"><option value="">Բոլորը</option>{% for k,v in OUTBOX_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if status==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label for="c">Ալիք</label><select id="c" name="channel"><option value="">Բոլորը</option>{% for k,v in CHANNEL_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if ch==k }}>{{ v }}</option>{% endfor %}</select></div><div><button class="btn small" type="submit">Զտել</button></div></form>
+<div class="table-wrap"><table><tr><th>ID</th><th>Հայտ</th><th>Ալիք</th><th>Տեսակ</th><th>Վիճակ</th><th>Փորձեր</th><th>Հաջորդ փորձ</th><th>Սխալ</th><th></th></tr>
+{% for o in rows %}<tr><td class="small">{{ o.id }}</td><td>{% if o.application_id %}<a href="{{ url_for('admin.application', app_id=o.application_id) }}">{{ o.number or o.application_id }}</a>{% endif %}</td><td>{{ CHANNEL_LABELS[o.channel] }}</td><td>{{ o.kind }}</td><td>{{ OUTBOX_LABELS[o.status] }}</td><td>{{ o.attempts }}</td><td>{{ o.next_attempt_at|short }}</td><td class="small">{{ o.last_error or '' }}</td>
+<td>{% if o.status in ('failed','temp_error','uncertain','not_configured') %}<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="retry"><input type="hidden" name="event_id" value="{{ o.id }}"><button class="btn small secondary" type="submit">Կրկնել</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+{% endblock %}

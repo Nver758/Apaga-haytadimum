@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Կրթությունից աշխատանք՝ մեկ քայլ — {{ foundation.name_hy }}{% endblock %}
+{% block content %}
+<section class="hero hero-full" aria-labelledby="hero-h">
+  <h1 id="hero-h">Քո գիտելիքները վերածիր մասնագիտական փորձի</h1>
+  <div>{{ page.body|text }}</div>
+  <div class="actions">
+    {% if state == 'open' %}<a class="btn accent" href="{{ url_for('applicant.apply') }}">Դիմել ծրագրին</a>
+    {% else %}<a class="btn accent" href="{{ url_for('public.next_intake') }}">Տեղեկանալ հաջորդ ընդունելության մասին</a>{% endif %}
+    <a class="btn secondary" href="{{ url_for('public.terms') }}">Ծանոթանալ պայմաններին</a>
+  </div>
+</section>
+{% include "_intake_box.html" %}
+{% if rules %}{% set p = rules.settings.program %}
+<h2>Ինչ է առաջարկում ծրագիրը</h2>
+<div class="grid">
+  {% if p.tuition_support_max_pct %}<div class="card"><h3>Ուսման վարձի աջակցություն</h3><p>Մեկ ուսումնական տարվա ուսման վարձի մինչև {{ p.tuition_support_max_pct|int }}%՝ ծրագրի պայմաններով։{% if p.tuition_support_basis %} {{ p.tuition_support_basis }}{% endif %}</p></div>{% endif %}
+  {% if p.course_hours %}<div class="card"><h3>Դասընթաց</h3><p>{{ p.course_hours|int }} ժամ{% if p.course_duration %}՝ {{ p.course_duration }} ընթացքում{% endif %}։</p></div>{% endif %}
+  {% if p.internship_months %}<div class="card"><h3>Պրակտիկա</h3><p>{{ p.internship_months|int }} ամիս{% if p.internship_hours_per_week %}՝ շաբաթական {{ p.internship_hours_per_week|int }} ժամ{% endif %}, գործընկեր կազմակերպություններում։</p></div>{% endif %}
+  <div class="card"><h3>Աշխատանքի հնարավորություն</h3><p>Կախված է ուսանողի արդյունքներից և գործատուի որոշումից։ Ծրագիրը աշխատանքի ընդունման երաշխիք չի տալիս։</p></div>
+</div>
+{% endif %}
+{% if stats.enabled %}
+<h2>Ծրագիրը թվերով</h2>
+<div class="stats">{% for it in stats["items"] %}<div class="card"><b>{{ it.value }}</b>{{ it.label }}</div>{% endfor %}</div>
+<p class="small muted">Ժամանակահատված՝ {{ stats.period }}։ Աղբյուր՝ {{ stats.source }}։</p>
+{% endif %}
+<h2>Ինչպես դիմել</h2>
+<p><a href="{{ url_for('public.eligibility_page') }}">Ստուգիր՝ կարող ես դիմել</a>, ապա <a href="{{ url_for('public.how') }}">ծանոթացիր քայլերին</a>։</p>
+{% endblock %}

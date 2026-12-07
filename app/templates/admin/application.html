@@ -1,0 +1,81 @@
+{% extends "admin/base.html" %}{% block title %}{{ a.number }}{% endblock %}
+{% block content %}
+<h1>Հայտ {{ a.number }}{% if a.anonymized_at %} <span class="badge err">անանունացված</span>{% endif %}</h1>
+<p>{{ intake.name }} · Ուղարկվել է՝ {{ a.submitted_at|local }} · revision {{ a.revision }} · Հարցաշարի տարբերակ {{ fv.version }}{% if a.form_version_id != current_fv %} <span class="badge warn">ներկայացվել է նախկին տարբերակով</span>{% endif %}{% if a.is_test %} · <span class="badge warn">ԹԵՍՏ</span>{% endif %}</p>
+<div class="row">
+<section class="card"><h2>Կարգավիճակ՝ {{ STATUS_LABELS[a.status] }}</h2>
+<p class="small">Ուսանողին երևացող տեքստ՝ {{ a.public_status_text }}</p>
+{% if transitions %}
+<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="status">
+<div class="field"><label for="to">Նոր կարգավիճակ</label><select id="to" name="to">{% for t in transitions %}<option value="{{ t }}">{{ STATUS_LABELS[t] }}</option>{% endfor %}</select></div>
+<div class="field"><label for="pt">Ուսանողին երևացող տեքստ (դատարկ = ստանդարտ)</label><textarea id="pt" name="public_text"></textarea></div>
+<div class="field"><label for="ir">Ներքին պատճառաբանություն (ուսանողը չի տեսնում)</label><textarea id="ir" name="internal_reason"></textarea></div>
+<label class="check"><input type="checkbox" name="notify_email" value="1"> Ուղարկել նամակ ուսանողին</label>
+<button class="btn" type="submit">Փոխել</button></form>{% else %}<p class="muted">Վերջնական կարգավիճակ։</p>{% endif %}
+</section>
+<section class="card"><h2>Մասնագիտության համարժեքություն</h2>
+<p>Բուհում՝ <strong>{{ a.specialty_official or '—' }}</strong><br>Ծրագրի ուղղություն՝ <strong>{{ specialty_name or '—' }}</strong></p>
+<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="equivalence">
+<select name="value" aria-label="Համարժեքություն">{% for k, v in [('pending','Չստուգված'),('confirmed','Հաստատված է'),('needs_clarification','Ճշտման կարիք'),('not_equivalent','Համարժեք չէ')] %}<option value="{{ k }}" {{ 'selected' if a.equivalence_status==k }}>{{ v }}</option>{% endfor %}</select>
+<button class="btn small" type="submit">Պահպանել</button></form>
+<p class="small muted">Նման անվանումների պատճառով ավտոմատ մերժում չի կատարվում։</p></section>
+</div>
+
+<section class="card"><h2>Պատասխաններ</h2>
+<div class="table-wrap"><table><tr><th>Հարց</th><th>Ընթացիկ</th><th>Սկզբնական ներկայացում</th></tr>
+{% for r in rows %}<tr><td>{{ r.f.label }} <code class="small">{{ r.f.field_key }}</code></td><td>{{ r.cur or '—' }}</td><td>{% if r.changed %}<span class="diff-old">{{ r.orig or '—' }}</span>{% else %}<span class="muted">նույնը</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% if not a.anonymized_at %}<details><summary>Աշխատակցի ուղղում (նոր revision, սկզբնականը պահպանվում է)</summary>
+<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="correct">
+{% for f in editable_fields %}{% if f.field_key in loads(a.answers_json) %}<div class="field"><label for="c-{{ f.field_key }}">{{ f.label }}</label>
+{% if f.ftype == 'textarea' %}<textarea id="c-{{ f.field_key }}" name="fld_{{ f.field_key }}">{{ loads(a.answers_json)[f.field_key] }}</textarea>{% else %}<input id="c-{{ f.field_key }}" name="fld_{{ f.field_key }}" value="{{ loads(a.answers_json)[f.field_key] }}">{% endif %}</div>{% endif %}{% endfor %}
+<div class="field"><label for="rs">Ուղղման պատճառ (պարտադիր)</label><input id="rs" name="reason" required></div>
+<button class="btn" type="submit">Պահպանել ուղղումը</button></form></details>{% endif %}
+</section>
+
+<section class="card"><h2>Կցորդներ</h2>
+<ul class="upload-list">{% for x in atts %}<li>
+{% if x.allowed and x.preview_url %}<a href="{{ x.preview_url }}" target="_blank" rel="noopener"><img src="{{ x.preview_url }}" alt="{{ x.orig_name }} նախադիտում"></a>{% endif %}
+<div class="meta"><strong>{{ by_key.get(x.field_key, {}).get('label', x.field_key) }}</strong> #{{ x.ordinal + 1 }} — {{ x.orig_name }}<br>
+<span class="small">{{ (x.size/1024)|round(0)|int }} KB · {{ x.kind }}{% if x.pages %} · {{ x.pages }} էջ{% endif %} · revision {{ x.revision_added }}{% if x.state=='replaced' %} · <span class="badge">փոխարինված (rev {{ x.revision_removed }})</span>{% endif %}{% if x.state=='deleted' %} · <span class="badge err">հեռացված</span>{% endif %}
+ · {% if x.scan_status=='clean' %}<span class="badge ok">ստուգված</span>{% elif x.scan_status=='pending' %}<span class="badge warn">կցորդի ստուգումը ընթացքի մեջ է</span>{% elif x.scan_status=='dev_unscanned' %}<span class="badge warn">ՉՍՏՈՒԳՎԱԾ (միայն փորձնական միջավայր)</span>{% elif x.scan_status=='infected' %}<span class="badge err">վտանգավոր</span>{% else %}<span class="badge err">սխալ</span>{% endif %}</span></div>
+{% if x.allowed %}<a class="btn small secondary" href="{{ x.original_url }}">Ներբեռնել բնօրինակը</a>{% endif %}</li>{% else %}<li>Կցորդներ չկան</li>{% endfor %}</ul>
+</section>
+
+<div class="row">
+<section class="card"><h2>Լրացման հարցում</h2>
+{% for ir in irs %}<div class="note {{ 'warn' if ir.status=='open' else '' }}"><strong>{{ {'open':'Բաց','answered':'Պատասխանված','closed':'Փակված'}[ir.status] }}</strong> · {{ ir.created_at|short }}{% if ir.due_at %} · մինչև {{ ir.due_at|short }}{% endif %}<br>{{ ir.message }}<br><span class="small">Դաշտեր՝ {{ loads(ir.field_keys_json)|join(', ') }}</span>
+{% if ir.status=='open' %}<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="close_request"><input type="hidden" name="rid" value="{{ ir.id }}"><button class="btn small secondary" type="submit">Փակել</button></form>{% endif %}</div>{% endfor %}
+{% if not a.anonymized_at %}<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="info_request">
+<fieldset><legend>Ճշտվող դաշտեր/փաստաթղթեր</legend>{% for k, f in by_key.items() %}{% if f.ftype not in ('consent',) and f.field_key != 'email' %}<label class="check"><input type="checkbox" name="fields" value="{{ k }}"> {{ f.label }}</label>{% endif %}{% endfor %}</fieldset>
+<div class="field"><label for="msg">Հստակ հայերեն հարց</label><textarea id="msg" name="message"></textarea></div>
+<div class="field"><label for="due">Վերջնաժամկետ (Երևան)</label><input id="due" type="datetime-local" name="due_at"></div>
+<button class="btn" type="submit">Ուղարկել հարցումը</button></form>{% endif %}
+</section>
+<section class="card"><h2>Ներքին նշումներ</h2>
+<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="note">
+<div class="field"><label for="nb">Նոր նշում</label><textarea id="nb" name="body"></textarea></div><button class="btn small" type="submit">Ավելացնել</button></form>
+<ul>{% for n in notes %}<li><span class="small muted">{{ n.created_at|short }} · {{ n.staff_name }}</span><br>{{ n.body }}</li>{% endfor %}</ul></section>
+</div>
+
+<section class="card"><h2>Առաքումներ (Excel / Telegram / նամակ / ստուգում)</h2>
+<p class="small">«Հայտը ստացվել է» և «առաքումը հաջողվել է» տարբեր փաստեր են։</p>
+<div class="table-wrap"><table><tr><th>Ալիք</th><th>Տեսակ</th><th>rev</th><th>Վիճակ</th><th>Փորձեր</th><th>Վերջին սխալ</th><th>Թարմացվել է</th><th></th></tr>
+{% for o in out %}<tr><td>{{ CHANNEL_LABELS[o.channel] }}</td><td>{{ o.kind }}</td><td>{{ o.revision or '' }}</td><td><span class="badge {{ 'ok' if o.status=='done' else ('err' if o.status in ('failed','uncertain') else 'warn') }}">{{ OUTBOX_LABELS[o.status] }}</span></td>
+<td>{{ o.attempts }}</td><td class="small">{{ o.last_error or '' }}</td><td>{{ o.updated_at|short }}</td>
+<td>{% if has_role('manager') and o.status in ('failed','temp_error','uncertain','not_configured') %}<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="retry"><input type="hidden" name="event_id" value="{{ o.id }}"><button class="btn small secondary" type="submit">{{ 'Կրկնել (հնարավոր կրկնօրինակ)' if o.status=='uncertain' else 'Կրկնել' }}</button></form>{% endif %}</td></tr>{% endfor %}</table></div>
+</section>
+
+<div class="row">
+<section class="card"><h2>Համաձայնություններ</h2><ul>{% for c in consents %}<li>{{ c.consent_type }} — {{ 'այո' if c.accepted else 'ոչ' }} · տեքստի տարբերակ {{ c.text_version }} · {{ c.accepted_at|short }}<br><span class="small muted">{{ c.text_snapshot }}</span></li>{% endfor %}</ul></section>
+<section class="card"><h2>Կարգավիճակների պատմություն</h2><ul>{% for h in history %}<li>{{ h.created_at|short }} · {{ STATUS_LABELS.get(h.from_status, h.from_status or '') }} → <strong>{{ STATUS_LABELS[h.to_status] }}</strong>{% if h.staff_name %} · {{ h.staff_name }}{% endif %}{% if h.internal_reason %}<br><span class="small">Ներքին՝ {{ h.internal_reason }}</span>{% endif %}</li>{% endfor %}</ul></section>
+</div>
+<section class="card"><h2>Revision-ներ և գործողություններ</h2>
+<ul>{% for r in revs %}<li>rev {{ r.revision }} · {{ r.created_at|short }} · {{ {'applicant':'դիմորդ','staff':'աշխատակից','system':'համակարգ'}[r.source] }} · {{ r.reason }}</li>{% endfor %}</ul>
+<details><summary>Գործողությունների մատյան</summary><ul class="small">{% for l in audit_rows %}<li>{{ l.created_at|short }} · {{ l.actor_type }} #{{ l.actor_id }} · {{ l.action }} · {{ l.details_json }}</li>{% endfor %}</ul></details>
+</section>
+{% if has_role('admin') and not a.anonymized_at %}
+<section class="card"><h2>Ջնջում/անանունացում</h2><p class="small">Կհեռացվեն անձնական տվյալներն ու ֆայլերը, կչեղարկվեն հերթում մնացած առաքումները և կվերագեներացվի ակտիվ Excel-ը։ Արդեն ներբեռնված պատճենները և Telegram-ում արդեն փոխանցված հաղորդագրությունները ավտոմատ չեն վերանում (կփորձենք ջնջել 48 ժամից ոչ հին Telegram հաղորդագրությունները)։</p>
+<form method="post" action="{{ url_for('admin.application_action', app_id=a.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="anonymize">
+<div class="row"><div class="field"><label for="cf">Հաստատման համար մուտքագրիր հայտի համարը</label><input id="cf" name="confirm"></div><div class="field"><label for="rr">Պատճառ</label><input id="rr" name="reason"></div></div>
+<button class="btn danger" type="submit">Անանունացնել</button></form></section>{% endif %}
+{% endblock %}

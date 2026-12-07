@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Կոդի հաստատում — {{ foundation.name_hy }}{% endblock %}
+{% block content %}
+<h1>Մուտքագրիր կոդը</h1>
+<p>Մեկանգամյա կոդն ուղարկվել է <strong>{{ email }}</strong> հասցեին։ Եթե նամակը չես տեսնում, ստուգիր նաև «Սպամ» թղթապանակը։</p>
+<form method="post" class="card" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="email" value="{{ email }}"><input type="hidden" name="next" value="{{ next }}">
+  {% if error %}<p class="note err" role="alert">{{ error }}</p>{% endif %}
+  <div class="field"><label for="code">6 նիշանոց կոդ</label>
+    <input id="code" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></div>
+  <button class="btn" type="submit">Մուտք</button>
+</form>
+<p><a href="{{ url_for('applicant.login', next=next) }}">Պահանջել նոր կոդ կամ փոխել հասցեն</a></p>
+{% endblock %}

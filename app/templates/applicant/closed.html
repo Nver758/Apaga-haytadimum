@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Ընդունելությունը բաց չէ</h1>
+{% if intake and rules %}
+<p>«{{ intake.name }}» — {{ {'scheduled':'բացվում է ' ~ (rules.opens_at|local), 'closed':'փակվել է ' ~ (rules.closes_at|local)}.get(state, 'բաց չէ') }}։</p>
+{% else %}<p>Այս պահին հրապարակված ընդունելություն չկա։</p>{% endif %}
+<a class="btn" href="{{ url_for('public.next_intake') }}">Տեղեկանալ հաջորդ ընդունելության մասին</a>
+{% endblock %}

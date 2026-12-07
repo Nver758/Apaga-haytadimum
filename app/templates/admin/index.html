@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}{% block title %}Գլխավոր{% endblock %}
+{% block content %}<h1>Գլխավոր</h1>
+{% if problems %}<p class="note warn"><a href="{{ url_for('admin.integrations', status='') }}">{{ problems }} առաքում</a> պահանջում է ուշադրություն (սխալ, անորոշ կամ կապակցված չէ)։</p>{% endif %}
+<div class="stats">{% for c in counts %}<a class="card" href="{{ url_for('admin.applications', status=c.status) }}"><b>{{ c.n }}</b>{{ STATUS_LABELS[c.status] }}</a>{% else %}<p>Հայտեր դեռ չկան։</p>{% endfor %}</div>
+<h2>Ընդունելություններ</h2>
+<div class="table-wrap"><table><tr><th>Անուն</th><th>Վիճակ</th><th>Բացում</th><th>Փակում</th></tr>
+{% for i, st, r in intakes %}<tr><td>{% if has_role('manager') %}<a href="{{ url_for('admin.intake_edit', iid=i.id) }}">{{ i.name }}</a>{% else %}{{ i.name }}{% endif %}</td><td><span class="badge">{{ STATE_LABELS[st] }}</span></td><td>{{ (r.opens_at if r else i.opens_at)|short }}</td><td>{{ (r.closes_at if r else i.closes_at)|short }}</td></tr>{% endfor %}</table></div>
+<h2>Առաքումների հերթ</h2>
+<div class="table-wrap"><table><tr><th>Ալիք</th><th>Վիճակ</th><th>Քանակ</th><th>Ամենահին</th></tr>
+{% for r in qrows %}<tr><td>{{ CHANNEL_LABELS[r.channel] }}</td><td>{{ OUTBOX_LABELS[r.status] }}</td><td>{{ r.n }}</td><td>{{ r.oldest|short }}</td></tr>{% endfor %}</table></div>
+<p class="small">Վերջին հաջողություն՝ {% for ch, t in last_ok.items() %}{{ CHANNEL_LABELS[ch] }}՝ {{ t|short }}{% if not loop.last %}; {% endif %}{% else %}—{% endfor %}</p>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Ծրագրի մասին — {{ foundation.name_hy }}{% endblock %}
+{% block content %}
+<h1>{{ page.title }}</h1>
+<div>{{ page.body|text }}</div>
+{% if rules %}{% set s = rules.settings %}{% set p = s.program %}
+<h2>Ծրագրի պարամետրերը ({{ intake.name }})</h2>
+<dl class="kv">
+  {% if p.tuition_support_max_pct %}<dt>Ուսման վարձի աջակցություն</dt><dd>մինչև {{ p.tuition_support_max_pct|int }}%, մեկ ուսումնական տարվա համար՝ ծրագրի պայմաններով{% if p.tuition_support_basis %}։ Հաշվարկի հիմքը՝ {{ p.tuition_support_basis }}{% endif %}</dd>{% endif %}
+  {% if p.course_hours %}<dt>Դասընթաց</dt><dd>{{ p.course_hours|int }} ժամ{% if p.course_duration %}, {{ p.course_duration }}{% endif %}</dd>{% endif %}
+  {% if p.internship_months %}<dt>Պրակտիկա</dt><dd>{{ p.internship_months|int }} ամիս, շաբաթական {{ p.internship_hours_per_week|int }} ժամ</dd>{% endif %}
+  {% if s.obligations_text %}<dt>Մասնակցի պարտավորություններ</dt><dd>{{ s.obligations_text|text }}</dd>{% endif %}
+  {% if s.schedule_text %}<dt>Գրաֆիկ</dt><dd>{{ s.schedule_text|text }}</dd>{% endif %}
+  {% if s.next_stages_text %}<dt>Ընտրության հաջորդ փուլերը</dt><dd>{{ s.next_stages_text|text }}</dd>{% endif %}
+</dl>
+{% endif %}
+{% if partners %}<h2>Գործընկերներ</h2><ul>{% for p in partners %}<li>{% if p.url %}<a href="{{ p.url }}" rel="noopener">{{ p.name }}</a>{% else %}{{ p.name }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% include "_intake_box.html" %}
+{% endblock %}

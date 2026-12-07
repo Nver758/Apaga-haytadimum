@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "applicant/_field.html" import field %}
+{% block title %}Հայտ — {{ intake.name }}{% endblock %}
+{% block content %}
+<h1>Մասնակցության հայտ</h1>
+<p class="muted small">{{ intake.name }} · Վերջնաժամկետ՝ {{ rules.closes_at|local }} · Հարցաշարի տարբերակ {{ form_version }}</p>
+{% if notice %}<p class="note warn" role="status">{{ notice }}</p>{% endif %}
+<div class="savebar" role="region" aria-label="Պահպանման վիճակ">
+  <span class="save-state" id="save-state" data-s="idle" aria-live="polite">{{ 'Պահպանված է ' ~ (app.draft_saved_at|short) if app.draft_saved_at else 'Պատասխանները պահպանվում են ավտոմատ' }}</span>
+  <a class="small" href="{{ url_for('applicant.me') }}">Շարունակել հետո</a>
+</div>
+<ol class="steps" id="steps">{% for sec in secs %}<li data-step-tab="{{ loop.index0 }}">{{ loop.index }}. {{ sec.name }}</li>{% endfor %}<li>{{ secs|length + 1 }}. Ստուգում</li></ol>
+<div class="progress" aria-hidden="true"><span id="progress"></span></div>
+<p class="small muted">Պարտադիր դաշտերը նշված են <span class="req">*</span>-ով։</p>
+<form id="apply-form" data-app="{{ app.id }}" novalidate>
+{% for sec in secs %}
+  <fieldset data-step="{{ loop.index0 }}" id="step-{{ loop.index0 }}" class="{{ '' if loop.first else 'hidden' }}">
+    <legend>{{ sec.name }}</legend>
+    {% if sec.name.startswith('ՄՈԳ') %}
+      <div class="note small">ՄՈԳ-ը մուտքագրիր այնպես, ինչպես նշված է տեղեկանքում, իսկ սանդղակը՝ առանձին։ Տարբեր բուհերի ՄՈԳ-երը ավտոմատ չեն համեմատվում։
+      {% if s.gpa_period_text %}<br>Պահանջվող ժամանակահատված՝ {{ s.gpa_period_text }}{% endif %}
+      {% if s.incomplete_year_policy == 'accept_available' %}<br>Եթե կուրսը դեռ չի ավարտվել, կցիր մինչև այս պահը հասանելի տեղեկանքը։{% elif s.incomplete_year_policy == 'allow_later' %}<br>Եթե կուրսը դեռ չի ավարտվել, տեղեկանքը կարելի է հետագայում լրացնել՝ հիմնադրամի հարցմամբ։{% elif s.incomplete_year_policy == 'require_full' %}<br>Պահանջվում է ամբողջական ժամանակահատվածի տեղեկանք։{% endif %}
+      {% if s.gpa_threshold_enabled %}<br>Շեմ՝ {{ s.gpa_threshold_value }} ({{ s.gpa_threshold_scale }} միավորանոց սանդղակով)։{% else %}<br>Թվային շեմ սահմանված չէ։{% endif %}</div>
+    {% endif %}
+    {% if loop.index0 == 1 %}<p class="note small">Թույլատրված համակցություններ՝ {% for p in s.allowed_pairs %}{{ pair_label(p) }}{% if not loop.last %}; {% endif %}{% endfor %}։</p>{% endif %}
+    {% for f in sec.fields %}{{ field(f, draft.get(f.field_key), universities, specialties, client.maxSpecialties) }}{% endfor %}
+    <div class="actions">
+      {% if not loop.first %}<button type="button" class="btn secondary" data-prev>Նախորդ</button>{% endif %}
+      {% if not loop.last %}<button type="button" class="btn" data-next>Հաջորդ</button>{% else %}<a class="btn accent" href="{{ url_for('applicant.review') }}" data-review>Ստուգել ամբողջ հայտը</a>{% endif %}
+    </div>
+  </fieldset>
+{% endfor %}
+</form>
+<script type="application/json" id="apply-config">{{ client|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='apply.js') }}"></script>{% endblock %}

@@ -1,0 +1,6 @@
+{% extends "admin/base.html" %}{% block title %}Երկփուլ հաստատում{% endblock %}
+{% block content %}<div class="card narrow"><h1>Երկփուլ հաստատում</h1>
+{% if error %}<p class="note err" role="alert">{{ error }}</p>{% endif %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="field"><label for="c">Authenticator հավելվածի 6 նիշանոց կոդը</label><input id="c" name="code" inputmode="numeric" autocomplete="one-time-code" required></div>
+<button class="btn" type="submit">Հաստատել</button></form></div>{% endblock %}

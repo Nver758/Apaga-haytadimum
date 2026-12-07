@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}{% block title %}Հայտեր{% endblock %}
+{% block content %}<h1>Հայտեր <span class="muted small">({{ total }})</span></h1>
+<form method="get" class="card filters">
+<div><label for="q">Համար/անուն/էլ. հասցե</label><input id="q" name="q" value="{{ args.get('q','') }}"></div>
+<div><label for="i">Ընդունելություն</label><select id="i" name="intake"><option value="">Բոլորը</option>{% for i in intakes %}<option value="{{ i.id }}" {{ 'selected' if args.get('intake')==i.id|string }}>{{ i.name }}</option>{% endfor %}</select></div>
+<div><label for="u">Բուհ</label><input id="u" name="university" value="{{ args.get('university','') }}"></div>
+<div><label for="s">Ուղղություն</label><select id="s" name="specialty"><option value="">Բոլորը</option>{% for s in specialties %}<option value="{{ s.id }}" {{ 'selected' if args.get('specialty')==s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+<div><label for="c">Կուրս</label><select id="c" name="course"><option value="">Բոլորը</option>{% for c in range(1,7) %}<option {{ 'selected' if args.get('course')==c|string }}>{{ c }}</option>{% endfor %}</select></div>
+<div><label for="f">Ուսուցման ձև</label><select id="f" name="form"><option value="">Բոլորը</option>{% for k,v in FORM_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if args.get('form')==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label for="st">Կարգավիճակ</label><select id="st" name="status"><option value="">Ուղարկվածները</option>{% for k,v in STATUS_LABELS.items() %}<option value="{{ k }}" {{ 'selected' if args.get('status')==k }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label for="fi">Կցորդներ</label><select id="fi" name="files"><option value="">Բոլորը</option><option value="pending" {{ 'selected' if args.get('files')=='pending' }}>Ստուգումը չավարտված</option><option value="infected" {{ 'selected' if args.get('files')=='infected' }}>Վտանգավոր</option></select></div>
+<div><label for="de">Առաքումներ</label><select id="de" name="delivery"><option value="">Բոլորը</option><option value="problem" {{ 'selected' if args.get('delivery')=='problem' }}>Խնդրով</option></select></div>
+<div><label for="gs">ՄՈԳ սանդղակ</label><select id="gs" name="gpa_scale"><option value="">Բոլորը</option>{% for v in ['4','5','10','20','100','other'] %}<option {{ 'selected' if args.get('gpa_scale')==v }}>{{ v }}</option>{% endfor %}</select></div>
+<div><label for="so">Դասավորել</label><select id="so" name="sort"><option value="new">Նորերը վերևում</option><option value="old" {{ 'selected' if sort=='old' }}>Հները վերևում</option>{% if args.get('gpa_scale') %}<option value="gpa" {{ 'selected' if sort=='gpa' }}>ՄՈԳ (միայն ընտրված սանդղակով)</option>{% endif %}</select></div>
+<div><button class="btn small" type="submit">Զտել</button></div></form>
+{% if not args.get('gpa_scale') %}<p class="small muted">ՄՈԳ-ով դասավորելու համար նախ ընտրիր մեկ սանդղակ․ տարբեր սանդղակների ՄՈԳ-երը չեն համեմատվում։</p>{% endif %}
+<div class="table-wrap"><table><tr><th>Համար</th><th>Անուն</th><th>Բուհ</th><th>Ուղղություն</th><th>Ձև/կուրս</th><th>ՄՈԳ</th><th>Կարգավիճակ</th><th>Ուղարկվել է</th></tr>
+{% for a in rows %}<tr><td><a href="{{ url_for('admin.application', app_id=a.id) }}">{{ a.number or ('սևագիր #' ~ a.id) }}</a></td><td>{{ a.first_name }} {{ a.last_name }}</td><td>{{ a.university }}</td><td>{{ a.specialty_name or '' }}</td>
+<td>{{ FORM_LABELS.get(a.study_form, '') }} {{ a.course or '' }}</td><td>{{ a.gpa_raw or '' }}{% if a.gpa_scale %} / {{ a.gpa_scale }}{% endif %}</td><td>{{ STATUS_LABELS[a.status] }}</td><td>{{ a.submitted_at|short }}</td></tr>
+{% else %}<tr><td colspan="8">Հայտեր չեն գտնվել։</td></tr>{% endfor %}</table></div>
+<p>{% if page > 1 %}<a href="{{ url_for('admin.applications', **dict(args, page=page-1)) }}">← Նախորդ</a>{% endif %} Էջ {{ page }} {% if page*per < total %}<a href="{{ url_for('admin.applications', **dict(args, page=page+1)) }}">Հաջորդ →</a>{% endif %}</p>
+{% endblock %}

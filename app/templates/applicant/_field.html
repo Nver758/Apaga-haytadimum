@@ -1,0 +1,58 @@
+{% macro field(f, val, universities, specialties, maxsp, errors={}) %}
+{% set k = f.field_key %}{% set err = errors.get(k) %}
+<div class="field" id="w-{{ k }}" data-key="{{ k }}" data-type="{{ f.ftype }}">
+ {% if f.ftype == 'consent' %}
+  <label class="check"><input type="checkbox" name="{{ k }}" id="f-{{ k }}" value="1" {{ 'checked' if val }} {{ 'required aria-required=true' if f.required }} aria-describedby="err-{{ k }}">
+   <span>{{ f.instruction }} {% if f.required %}<span class="req" aria-hidden="true">*</span><span class="sr-only">(պարտադիր)</span>{% else %}<span class="muted">(կամավոր)</span>{% endif %}</span></label>
+  {% if f.why %}<p class="help">{{ f.why }}</p>{% endif %}
+ {% else %}
+  <label for="f-{{ k }}">{{ f.label }} {% if f.required %}<span class="req" aria-hidden="true">*</span><span class="sr-only">(պարտադիր)</span>{% else %}<span class="muted small">(ոչ պարտադիր)</span>{% endif %}</label>
+  {% if f.instruction %}<p class="help" id="h-{{ k }}">{{ f.instruction }}{% if f.example %} <span class="muted">Օրինակ՝ {{ f.example }}</span>{% endif %}</p>{% endif %}
+  {% if f.why %}<details><summary>Ինչու է սա պետք</summary><p>{{ f.why }}</p></details>{% endif %}
+  {% set desc = 'h-' ~ k ~ ' err-' ~ k %}
+  {% if f.ftype == 'textarea' %}
+   <textarea id="f-{{ k }}" name="{{ k }}" aria-describedby="{{ desc }}" {{ 'maxlength=%d'|format(f.max_len) if f.max_len }} {{ 'aria-required=true' if f.required }}>{{ val or '' }}</textarea>
+   {% if f.max_len %}<p class="small muted" aria-live="polite"><span data-count="{{ k }}">{{ (val or '')|length }}</span> / {{ f.max_len }}{% if f.min_len %} (նվազագույնը {{ f.min_len }}){% endif %}</p>{% endif %}
+  {% elif f.ftype in ('select',) %}
+   <select id="f-{{ k }}" name="{{ k }}" aria-describedby="{{ desc }}" {{ 'aria-required=true' if f.required }}><option value="">— ընտրիր —</option>
+    {% for o in f.options %}<option value="{{ o.value }}" {{ 'selected' if val|string == o.value|string }}>{{ o.label }}</option>{% endfor %}</select>
+  {% elif f.ftype == 'multiselect' %}
+   <fieldset id="f-{{ k }}" aria-describedby="{{ desc }}"><legend class="sr-only">{{ f.label }}</legend>
+    {% for o in f.options %}<label class="check"><input type="checkbox" name="{{ k }}" value="{{ o.value }}" {{ 'checked' if val and o.value in val }}> {{ o.label }}</label>{% endfor %}</fieldset>
+  {% elif f.ftype == 'university' %}
+   {% set uv = val or {} %}
+   <select id="f-{{ k }}" name="{{ k }}__id" aria-describedby="{{ desc }}" data-compound="{{ k }}"><option value="">— ընտրիր —</option>
+    {% for u in universities %}<option value="{{ u.id }}" {{ 'selected' if uv.id == u.id }}>{{ u.name }}</option>{% endfor %}
+    <option value="other" {{ 'selected' if not uv.id and uv.other }}>Իմ բուհը ցանկում չէ</option></select>
+   <div class="mt {{ '' if (not uv.id and uv.other) else 'hidden' }}" data-other="{{ k }}"><label for="f-{{ k }}-other" class="small">Բուհի անվանումը</label>
+    <input type="text" id="f-{{ k }}-other" name="{{ k }}__other" value="{{ uv.other or '' }}" data-compound="{{ k }}"></div>
+  {% elif f.ftype == 'specialty' %}
+   {% if maxsp > 1 %}
+    <fieldset id="f-{{ k }}" aria-describedby="{{ desc }}"><legend class="sr-only">{{ f.label }}</legend><p class="small">Կարող ես ընտրել մինչև {{ maxsp }}։</p>
+    {% for sp in specialties %}<label class="check"><input type="checkbox" name="{{ k }}" value="{{ sp.id }}" {{ 'checked' if val and sp.id|string in val }}> {{ sp.name }}</label>{% endfor %}</fieldset>
+   {% else %}
+    <select id="f-{{ k }}" name="{{ k }}" aria-describedby="{{ desc }}"><option value="">— ընտրիր —</option>
+     {% for sp in specialties %}<option value="{{ sp.id }}" {{ 'selected' if val|string == sp.id|string }}>{{ sp.name }}</option>{% endfor %}</select>
+   {% endif %}
+  {% elif f.ftype == 'file' %}
+   <div class="uploader" data-field="{{ k }}">
+    <p class="small muted" data-limits="{{ k }}"></p>
+    <ul class="upload-list" data-list="{{ k }}" aria-live="polite"></ul>
+    <div class="actions">
+     <label class="btn secondary small" for="f-{{ k }}">Ընտրել ֆայլ</label>
+     <input class="sr-only" type="file" id="f-{{ k }}" data-upload="{{ k }}" multiple aria-describedby="{{ desc }}">
+     <label class="btn secondary small" for="f-{{ k }}-cam">Լուսանկարել</label>
+     <input class="sr-only" type="file" id="f-{{ k }}-cam" data-upload="{{ k }}" accept="image/*" capture="environment">
+    </div>
+   </div>
+  {% else %}
+   {% set itype = {'email':'email','phone':'tel','url':'url','date':'date'}.get(f.ftype, 'text') %}
+   <input id="f-{{ k }}" type="{{ itype }}" name="{{ k }}" value="{{ val or '' }}" aria-describedby="{{ desc }}"
+    {{ 'inputmode=decimal' if f.ftype in ('decimal','number') }} {{ 'autocomplete=given-name' if k=='first_name' }} {{ 'autocomplete=family-name' if k=='last_name' }}
+    {{ 'autocomplete=tel' if f.ftype=='phone' }} {{ 'readonly' if k=='email' }} {{ 'maxlength=%d'|format(f.max_len) if f.max_len }} {{ 'aria-required=true' if f.required }}>
+   {% if k == 'email' %}<p class="small muted">Սա քո հաստատված մուտքի հասցեն է։ Այլ հասցե օգտագործելու համար դուրս եկ և մուտք գործիր նոր հասցեով։</p>{% endif %}
+  {% endif %}
+ {% endif %}
+ <p class="err-text" id="err-{{ k }}" role="alert">{{ err or '' }}</p>
+</div>
+{% endmacro %}

@@ -1,0 +1,11 @@
+{% extends "admin/base.html" %}{% block title %}Օգտատերեր{% endblock %}
+{% block content %}<h1>Աշխատակիցներ</h1>
+<div class="table-wrap"><table><tr><th>Էլ. հասցե</th><th>Անուն</th><th>Դեր</th><th>Ընդունելություններ</th><th>2FA</th><th>Ակտիվ</th><th></th></tr>
+{% for u in rows %}<tr><td>{{ u.email }}</td><td>{{ u.name }}</td><td>{{ u.role }}</td><td>{{ loads(u.intake_scope_json)|join(', ') if u.intake_scope_json else 'բոլորը' }}</td><td>{{ 'այո' if u.totp_enabled else 'ոչ' }}</td><td>{{ 'այո' if u.active else 'ոչ' }}</td>
+<td>{% for act, l in [('deactivate' if u.active else 'activate', 'Անջատել' if u.active else 'Միացնել'), ('reset2fa','Զրոյացնել 2FA')] %}<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="{{ act }}"><input type="hidden" name="id" value="{{ u.id }}"><button class="btn small secondary" type="submit">{{ l }}</button></form> {% endfor %}</td></tr>{% endfor %}</table></div>
+<form method="post" class="card"><h2>Նոր աշխատակից</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="create">
+<div class="row"><div class="field"><label for="e">Էլ. հասցե</label><input id="e" name="email" type="email"></div><div class="field"><label for="n">Անուն</label><input id="n" name="name"></div>
+<div class="field"><label for="r">Դեր</label><select id="r" name="role"><option value="reviewer">Հայտեր դիտարկող</option><option value="manager">Ծրագրի կառավարիչ</option><option value="admin">Համակարգի ադմինիստրատոր</option></select></div>
+<div class="field"><label for="p">Ժամանակավոր գաղտնաբառ (≥12)</label><input id="p" name="password" type="password" autocomplete="new-password"></div></div>
+<fieldset><legend>Թույլատրված ընդունելություններ (դատարկ = բոլորը)</legend>{% for i in intakes %}<label class="check"><input type="checkbox" name="scope" value="{{ i.id }}"> {{ i.name }}</label>{% endfor %}</fieldset>
+<button class="btn" type="submit">Ստեղծել</button></form>{% endblock %}

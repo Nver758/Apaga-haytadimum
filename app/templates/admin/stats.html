@@ -1,0 +1,8 @@
+{% extends "admin/base.html" %}{% block title %}Վիճակագրություն{% endblock %}
+{% block content %}<h1>Վիճակագրություն</h1>
+<form method="get" class="filters card"><div><label for="i">Ընդունելություն</label><select id="i" name="intake"><option value="">Բոլորը</option>{% for x in intakes %}<option value="{{ x.id }}" {{ 'selected' if iid==x.id }}>{{ x.name }}</option>{% endfor %}</select></div><div><button class="btn small" type="submit">Ցույց տալ</button></div></form>
+<p>Սևագրեր՝ {{ drafts }}</p>
+<div class="row">
+{% for title, data, lbl in [('Ըստ կարգավիճակի', by_status, True), ('Ըստ բուհի', by_uni, False), ('Ըստ ուղղության', by_spec, False), ('Ըստ օրվա', by_day, False)] %}
+<section class="card"><h2>{{ title }}</h2><table><tr><th></th><th>Քանակ</th></tr>{% for r in data %}<tr><td>{{ STATUS_LABELS.get(r.k, r.k) if lbl else r.k }}</td><td>{{ r.n }}</td></tr>{% endfor %}</table></section>{% endfor %}
+</div>{% endblock %}

@@ -60,15 +60,19 @@ python -m pytest -q                 # 27 փորձարկում + browser (Chrome/
 
 ## Տեղակայում հոսթինգում (օր․ Render)
 
-1. Ստեղծիր **Web Service** (Docker կամ Python), start command՝ `./start.sh`։ Այն գործարկում է migration-ները, worker-ը և gunicorn-ը նույն կոնտեյներում։
+1. Render-ում ընտրիր **New → Blueprint** և այս repository-ն։ `render.yaml`-ը սահմանում է անվճար նախադիտման ծառայություն։ Ձեռքով ստեղծելիս ընտրիր **Web Service**, Language՝ **Python 3**, Root Directory՝ դատարկ, Build Command՝ `pip install -r requirements.txt`, Start Command՝ `bash start.sh`, Health Check Path՝ `/healthz`։ Python-ի տարբերակը սահմանված է `.python-version`-ում։
 2. Միացրու **Persistent Disk**, օր․ `/var/data`։ `DATABASE_PATH`-ը և `STORAGE_ROOT`-ը պետք է լինեն այդ սկավառակի վրա։ Render-ի սովորական ֆայլային համակարգը redeploy-ից հետո մաքրվում է, և հայտերը կկորչեն։
 3. Միջավայրի փոփոխականները լրացրու `.env.example`-ի հիման վրա։ `SECRET_KEY`-ը պետք է լինի պատահական։
-4. Մեկ անգամ գործարկիր Shell-ից՝ `python manage.py init`, ապա `python manage.py create-admin ...`։
+4. `bash start.sh`-ը ինքնաշխատ գործարկում է `python manage.py init`-ը, ապա worker-ը և gunicorn-ը։ Կրկնակի մեկնարկը պահպանում է խմբագրված էջերն ու տվյալները։ Սկզբնական ադմին ստեղծելու համար սերվերի միջավայրում սահմանիր `ADMIN_EMAIL` և առնվազն 12 նիշանոց `ADMIN_PASSWORD`։ Արդեն եղած աշխատակիցները չեն փոփոխվում։ Կարող ես նաև Shell-ից գործարկել `python manage.py create-admin ...`։
 5. ClamAV․ գործարկիր `clamd` (օր․ նույն կոնտեյներում կամ մասնավոր ծառայություն) և սահմանիր `SCANNER=clamd`։ Առանց սկաների (`SCANNER=none`) կցորդները մնում են կարանտինում և չեն տրամադրվում դիտարկողներին։ `dev-skip`-ը արգելված է `APP_ENV=production` ռեժիմում։
 6. HTTPS-ը ապահովում է հոսթինգը․ `COOKIE_SECURE=true`, `TRUST_PROXY=true`։
 7. Կարգավորիր պարբերական պահուստ (cron/Render Cron Job, նույն սկավառակով)՝ `python manage.py backup`։ Պատրաստի ֆայլը պատճենիր սերվերից դուրս։
 
 Մեկ instance-ի սահմանափակում․ SQLite + տեղական սկավառակ կոնֆիգուրացիայով մի գործարկիր մի քանի web instance։
+
+Blueprint-ի նախադիտումը պահպանում է սկզբնական ընդունելության «Նախագիծ» վիճակը։ Անվճար ծառայությունը չունի մշտական սկավառակ։ Իրական ընդունելություն բացելուց առաջ անհրաժեշտ են տվյալների մշտական պահպանումը և էլ. նամակների SMTP կապը։ Առանց SMTP-ի մուտքի կոդերը չեն ուղարկվի։ `SCANNER=none` դեպքում վերբեռնված կցորդները մնում են կարանտինում, մինչև միացվի սկաները։ Telegram-ի ուղարկումը սկզբում անջատված է։
+
+Render-ի տված հասցեն ավտոմատ օգտագործվում է նամակներում՝ `RENDER_EXTERNAL_URL`-ից։ Սեփական դոմենի դեպքում սահմանիր `PUBLIC_BASE_URL`։
 
 ## Պահուստավորում և վերականգնում
 

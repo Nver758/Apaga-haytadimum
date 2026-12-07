@@ -1,0 +1,23 @@
+{% extends "admin/base.html" %}{% from "admin/_field_form.html" import fform with context %}{% block title %}Հարցաշար{% endblock %}
+{% block content %}
+<h1>Հարցաշար՝ {{ intake.name }}, տարբերակ {{ fv.version }}</h1>
+<p>Վիճակ՝ <span class="badge">{{ {'draft':'Սևագիր','published':'Գործող','superseded':'Նախկին'}[fv.status] }}</span> · <a href="{{ url_for('admin.form_preview', fid=fv.id) }}">Նախադիտում</a> · <a href="{{ url_for('admin.intake_edit', iid=intake.id) }}">← ընդունելություն</a></p>
+<p class="small">Տարբերակներ՝ {% for v in versions %}<a href="{{ url_for('admin.form_edit', fid=v.id) }}">{{ v.version }} ({{ {'draft':'սևագիր','published':'գործող','superseded':'նախկին'}[v.status] }})</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% if fv.status != 'draft' %}
+<div class="note">Հրապարակված տարբերակը չի խմբագրվում, որպեսզի ուղարկված հայտերը պահպանեն իրենց պատմական իմաստը։
+<form method="post" action="{{ url_for('admin.form_new_draft', fid=fv.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small" type="submit">Ստեղծել նոր սևագիր տարբերակ</button></form></div>
+{% else %}
+<div class="card"><h2>Հրապարակում և ազդեցություն</h2>
+{% if impact %}<ul>
+<li>Նոր պարտադիր հարցեր՝ {{ impact.added_required|join(', ') or '—' }}</li><li>Նոր հարցեր՝ {{ impact.added|join(', ') or '—' }}</li>
+<li>Հեռացված՝ {{ impact.removed|join(', ') or '—' }}</li><li>Վերանվանված՝ {{ impact.relabeled|join(', ') or '—' }}</li>
+<li>{{ impact.submitted }} ուղարկված հայտ կպահպանի իր տարբերակը (նոր պարտադիր հարցը դրանք անվավեր չի դարձնում)։</li>
+<li>{{ impact.drafts }} սևագիր հաջորդ բացման ժամանակ կանցնի նոր տարբերակին՝ ծանուցմամբ։</li></ul>{% endif %}
+<form method="post" action="{{ url_for('admin.form_publish', fid=fv.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn accent" type="submit">Հրապարակել այս տարբերակը</button></form></div>
+{% endif %}
+{% for f in fields %}
+<details class="card" id="f-{{ f.id }}"><summary><strong>{{ f.section }}</strong> › {{ f.label }} <code class="small">{{ f.field_key }}</code> — {{ FTYPES[f.ftype] }}{% if f.required %} · պարտադիր{% endif %}{% if not f.enabled %} · <span class="badge warn">անջատված</span>{% endif %}{% if f.condition.field %} · պայմանական{% endif %}</summary>
+{{ fform(fv, f, FTYPES, COND_OPS, fields) }}</details>
+{% endfor %}
+{% if fv.status == 'draft' %}<details class="card" open><summary><strong>Ավելացնել նոր հարց</strong></summary>{{ fform(fv, none, FTYPES, COND_OPS, fields) }}</details>{% endif %}
+{% endblock %}

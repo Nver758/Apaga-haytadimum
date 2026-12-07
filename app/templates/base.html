@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}{{ foundation.name_hy }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<link rel="stylesheet" href="{{ url_for('public.brand_css') }}">
+</head>
+<body>
+<a class="skip" href="#main">Անցնել բովանդակությանը</a>
+<header class="site"><div class="wrap">
+  <a class="logo" href="{{ url_for('public.home') }}">{% if foundation.logo_key %}<img src="{{ url_for('public.logo') }}" alt="{{ foundation.name_hy }}">{% else %}{{ foundation.name_hy }}{% endif %}</a>
+  <nav class="main" aria-label="Հիմնական ընտրացանկ">
+    {% for ep, label in nav_pages %}<a href="{{ url_for(ep) }}">{{ label }}</a>{% endfor %}
+    {% if g.applicant %}<a href="{{ url_for('applicant.me') }}">Իմ էջը</a>{% else %}<a href="{{ url_for('applicant.login') }}">Մուտք</a>{% endif %}
+  </nav>
+</div></header>
+<main id="main"><div class="wrap">
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<ul class="flash" role="status">{% for c, m in msgs %}<li class="note {{ 'err' if c=='error' else 'ok' }}">{{ m }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+  {% block content %}{% endblock %}
+</div></main>
+{% block after %}{% endblock %}
+<footer class="site"><div class="wrap cols">
+  <div><strong>{{ foundation.name_hy }}</strong><br>{{ foundation.name_en }}</div>
+  <div>{{ foundation.address }}<br><a href="mailto:{{ foundation.email }}">{{ foundation.email }}</a><br><a href="tel:{{ foundation.phone|replace(' ','') }}">{{ foundation.phone }}</a></div>
+  <div><a href="{{ url_for('public.about') }}">Հիմնադրամի մասին</a><br><a href="{{ url_for('public.privacy') }}">Տվյալների մշակման քաղաքականություն</a><br><a href="{{ url_for('public.terms') }}">Ծրագրի պայմաններ</a></div>
+</div></footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

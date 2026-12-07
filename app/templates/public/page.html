@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} — {{ foundation.name_hy }}{% endblock %}
+{% block content %}
+<h1>{{ page.title }}</h1>
+{% if page.slug in ('privacy','terms') %}<p class="note warn small">Սա նախագիծ է և ինքնին ամբողջական իրավական համապատասխանության ապացույց չէ։</p>{% endif %}
+<div>{{ page.body|text }}</div>
+{% if show_docs and rules %}
+<h2>Անհրաժեշտ փաստաթղթեր</h2><div>{{ rules.settings.documents_text|text }}</div>
+{% set fl = rules.settings.file_limits %}
+<p class="small muted">ՄՈԳ-ի տեղեկանքի բաժնում՝ մինչև {{ fl.max_files }} ֆայլ, յուրաքանչյուրը մինչև {{ fl.max_file_mb }} MB, ընդհանուրը մինչև {{ fl.max_total_mb }} MB, PDF-ը՝ մինչև {{ fl.max_pdf_pages }} էջ։ Ձևաչափեր՝ JPG, PNG, WebP, PDF։</p>
+{% endif %}
+{% if page.slug in ('how','next_intake','faq') %}{% include "_intake_box.html" %}{% endif %}
+{% endblock %}

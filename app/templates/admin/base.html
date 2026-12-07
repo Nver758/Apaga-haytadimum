@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="hy">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}Վահանակ{% endblock %} — ԱՊԱԳԱ</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"><link rel="stylesheet" href="{{ url_for('public.brand_css') }}">
+</head>
+<body class="admin">
+<a class="skip" href="#main">Անցնել բովանդակությանը</a>
+<div class="admin-layout">
+{% if g.staff %}
+<nav class="admin-nav" aria-label="Վահանակի ընտրացանկ">
+  <p><strong>ԱՊԱԳԱ վահանակ</strong><br><span class="small">{{ g.staff.name }} · {{ {'reviewer':'Դիտարկող','manager':'Ծրագրի կառավարիչ','admin':'Ադմինիստրատոր'}[g.staff.role] }}</span></p>
+  {% set nav_links = [('admin.index','Գլխավոր','reviewer'),('admin.applications','Հայտեր','reviewer'),('admin.intakes','Ընդունելություններ','manager'),
+     ('admin.specialties','Մասնագիտություններ','manager'),('admin.exports','Excel','manager'),('admin.integrations','Ինտեգրումներ','manager'),
+     ('admin.content','Բովանդակություն','manager'),('admin.stats','Վիճակագրություն','manager'),('admin.users','Օգտատերեր','admin'),
+     ('admin.retention','Պահպանման ժամկետներ','admin'),('admin.audit_view','Գործողությունների մատյան','admin'),('admin.profile','Իմ հաշիվը','reviewer')] %}
+  {% for ep, label, role in nav_links %}{% if has_role(role) %}<a href="{{ url_for(ep) }}" {{ 'aria-current=page' if request.endpoint == ep }}>{{ label }}</a>{% endif %}{% endfor %}
+  <a href="{{ url_for('public.home') }}" target="_blank" rel="noopener">Հանրային կայք ↗</a>
+  <form method="post" action="{{ url_for('admin.logout') }}" class="mt"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn small secondary" type="submit">Ելք</button></form>
+  {% if app_env != 'production' %}<p class="small badge warn mt">{{ app_env }} միջավայր</p>{% endif %}
+</nav>
+{% endif %}
+<main class="admin-main" id="main">
+  {% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<ul class="flash" role="status">{% for c, m in msgs %}<li class="note {{ 'err' if c=='error' else 'ok' }}">{{ m }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</div>
+</body></html>

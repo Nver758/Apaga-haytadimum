@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Կապ — {{ foundation.name_hy }}{% endblock %}
+{% block content %}
+<h1>{{ page.title }}</h1>
+<div>{{ page.body|text }}</div>
+<dl class="kv"><dt>Էլ. հասցե</dt><dd><a href="mailto:{{ foundation.email }}">{{ foundation.email }}</a></dd>
+<dt>Հեռախոս</dt><dd><a href="tel:{{ foundation.phone|replace(' ','') }}">{{ foundation.phone }}</a></dd>
+<dt>Հասցե</dt><dd>{{ foundation.address }}</dd></dl>
+{% endblock %}

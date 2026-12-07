@@ -1,0 +1,41 @@
+{% extends "admin/base.html" %}{% block title %}Բովանդակություն{% endblock %}
+{% block content %}<h1>Բովանդակություն և տեղեկատուներ</h1>
+{% if edit %}
+<form method="post" class="card"><h2>Էջ՝ {{ PAGE_SLUGS[edit.slug] }} (տարբերակ {{ edit.version }})</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="page"><input type="hidden" name="slug" value="{{ edit.slug }}">
+<div class="field"><label for="t">Վերնագիր</label><input id="t" name="title" value="{{ edit.title }}"></div>
+<div class="field"><label for="b">Տեքստ</label><p class="help">Պարբերությունները բաժանիր դատարկ տողով, ցանկի տողերը սկսիր «- »-ով, վերնագիրը՝ «### »-ով, թավը՝ **այսպես**։ HTML չի ընդունվում։</p><textarea id="b" name="body" rows="18">{{ edit.body }}</textarea></div>
+<button class="btn" type="submit">Պահպանել</button> <a href="{{ url_for('admin.content') }}">Չեղարկել</a></form>
+{% endif %}
+<section class="card"><h2>Էջեր</h2><ul>{% for p in pages %}<li><a href="{{ url_for('admin.content', edit=p.slug) }}">{{ PAGE_SLUGS.get(p.slug, p.slug) }}</a> — {{ p.title }} <span class="small muted">(v{{ p.version }}, {{ p.updated_at|short }})</span></li>{% endfor %}</ul></section>
+<form method="post" enctype="multipart/form-data" class="card"><h2>Հիմնադրամ, կապ, բրենդ</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="foundation">
+<div class="row">{% for k, l in [('name_hy','Անվանում (հայ.)'),('name_en','Անվանում (անգլ.)'),('email','Էլ. հասցե'),('phone','Հեռախոս'),('address','Հասցե'),('website','Կայք')] %}<div class="field"><label for="fd-{{ k }}">{{ l }}</label><input id="fd-{{ k }}" name="{{ k }}" value="{{ fd[k] }}"></div>{% endfor %}</div>
+<div class="row"><div class="field"><label for="cp">Հիմնական գույն</label><input id="cp" type="text" name="color_primary" value="{{ fd.color_primary }}" pattern="#[0-9a-fA-F]{6}"></div>
+<div class="field"><label for="ca">Լրացուցիչ գույն</label><input id="ca" type="text" name="color_accent" value="{{ fd.color_accent }}" pattern="#[0-9a-fA-F]{6}"></div></div>
+<label class="check"><input type="checkbox" name="brand_colors_confirmed" value="1" {{ 'checked' if fd.brand_colors_confirmed }}> Գույները հաստատված են հիմնադրամի բրենդբուքով</label>
+{% if not fd.brand_colors_confirmed %}<p class="note warn small">Ներկայիս գույները ժամանակավոր են․ փոխարինիր հիմնադրամի պաշտոնական գույներով։</p>{% endif %}
+<div class="field"><label for="lg">Լոգո (PNG/JPG/WebP՝ հիմնադրամի պաշտոնական նյութերից)</label><input id="lg" type="file" name="logo" accept="image/png,image/jpeg,image/webp"></div>
+<button class="btn" type="submit">Պահպանել</button></form>
+<section class="card"><h2>Բուհերի ցանկ</h2>
+<form method="post" class="filters"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="university_add"><div><label for="un">Նոր բուհ</label><input id="un" name="name"></div><div><button class="btn small" type="submit">Ավելացնել</button></div></form>
+<ul>{% for u in unis %}<li>{{ u.name }} {% if not u.active %}<span class="badge">անջատված</span>{% endif %}<form method="post" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="university_toggle"><input type="hidden" name="id" value="{{ u.id }}"><button class="btn small secondary" type="submit">{{ 'Անջատել' if u.active else 'Միացնել' }}</button></form></li>{% endfor %}</ul></section>
+<form method="post" class="card"><h2>Նամակների և Telegram-ի ձևանմուշներ</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="templates">
+<p class="small muted">Փոփոխականներ՝ {first_name}, {number}, {intake}, {link}, {message}, {due}, {status}, {public_text}, {code}, {minutes}, {foundation}</p>
+{% for name, t in templates.items() %}<fieldset><legend>{{ name }}</legend><div class="field"><label for="{{ name }}-s">Թեմա</label><input id="{{ name }}-s" name="{{ name }}_subject" value="{{ t.subject }}"></div>
+<div class="field"><label for="{{ name }}-b">Տեքստ</label><textarea id="{{ name }}-b" name="{{ name }}_body">{{ t.body }}</textarea></div></fieldset>{% endfor %}
+<div class="row"><div class="field"><label for="tgh">Telegram՝ նոր հայտի վերնագիր</label><input id="tgh" name="tg_header" value="{{ tgt.header }}"></div><div class="field"><label for="tgr">Telegram՝ թարմացման վերնագիր</label><input id="tgr" name="tg_revision_header" value="{{ tgt.revision_header }}"></div></div>
+<button class="btn" type="submit">Պահպանել</button></form>
+<form method="post" class="card"><h2>Համաձայնությունների տեքստեր</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="consents">
+<p class="small muted">Փոփոխված տեքստը ստանում է նոր տարբերակ․ յուրաքանչյուր հայտի հետ պահվում է այն տարբերակը, որը ընդունվել է։</p>
+{% for k, c in consents.items() %}<div class="field"><label for="cs-{{ k }}">{{ k }} (տարբերակ {{ c.version }})</label><textarea id="cs-{{ k }}" name="consent_{{ k }}">{{ c.text }}</textarea></div>{% endfor %}
+<button class="btn" type="submit">Պահպանել</button></form>
+<form method="post" class="card"><h2>Հանրային վիճակագրության բլոկ</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="stats">
+<label class="check"><input type="checkbox" name="enabled" value="1" {{ 'checked' if stats.enabled }}> Ցուցադրել գլխավոր էջում</label>
+<div class="field"><label for="si">Տողեր («թիվ|նկարագրություն»)</label><textarea id="si" name="items">{% for it in stats["items"] %}{{ it.value }}|{{ it.label }}
+{% endfor %}</textarea></div>
+<div class="row"><div class="field"><label for="sp">Ժամանակահատված</label><input id="sp" name="period" value="{{ stats.period }}"></div><div class="field"><label for="ss">Աղբյուր</label><input id="ss" name="source" value="{{ stats.source }}"></div></div>
+<p class="small muted">Տարբեր նյութերում թվերը տարբեր են ներկայացված․ միացրու միայն տվյալները, ժամանակահատվածն ու աղբյուրը ընտրելուց հետո։</p>
+<button class="btn" type="submit">Պահպանել</button></form>
+<form method="post" class="card"><h2>Հաստատված գործընկերներ</h2><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="partners">
+<div class="field"><label for="pp">Յուրաքանչյուրը նոր տողում՝ «Անվանում|https://կայք»</label><textarea id="pp" name="partners">{% for p in partners %}{{ p.name }}|{{ p.url }}
+{% endfor %}</textarea></div><p class="small muted">Ավելացրու միայն հիմնադրամի կողմից հաստատված գործընկերներին։</p><button class="btn" type="submit">Պահպանել</button></form>
+{% endblock %}

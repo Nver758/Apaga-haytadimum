@@ -1,0 +1,32 @@
+# Անվճար նախադիտում։ Ընդունելությունը սկզբում մնում է «Նախագիծ» վիճակում։
+# Հայտերի երկարաժամկետ պահպանման համար միացրու persistent disk և տեղափոխիր
+# DATABASE_PATH, STORAGE_ROOT ու BACKUP_DIR փոփոխականները դրա mount path-ի տակ։
+services:
+  - type: web
+    name: apaga-applications
+    runtime: python
+    plan: free
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: bash start.sh
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "true"
+      - key: EMAIL_BACKEND
+        value: smtp
+      - key: SCANNER
+        value: none
+      - key: TELEGRAM_SEND_ENABLED
+        value: "false"
+      - key: WEB_CONCURRENCY
+        value: "1"
