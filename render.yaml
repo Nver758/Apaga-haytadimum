@@ -23,7 +23,7 @@ services:
       - key: TRUST_PROXY
         value: "true"
       - key: EMAIL_BACKEND
-        value: smtp
+        value: resend
       - key: SCANNER
         value: none
       - key: TELEGRAM_SEND_ENABLED

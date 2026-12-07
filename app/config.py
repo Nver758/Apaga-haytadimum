@@ -36,8 +36,10 @@ class Config:
         self.PUBLIC_BASE_URL = e("PUBLIC_BASE_URL", e("RENDER_EXTERNAL_URL", "http://localhost:8000")).rstrip("/")
         self.TIMEZONE = e("APP_TIMEZONE", "Asia/Yerevan")
         # Էլփոստ
-        self.EMAIL_BACKEND = e("EMAIL_BACKEND", "file")  # file | smtp
+        self.RUNNING_ON_RENDER = _bool("RENDER")
+        self.EMAIL_BACKEND = e("EMAIL_BACKEND", "resend" if self.RUNNING_ON_RENDER else "file").strip().lower()
         self.EMAIL_FILE_DIR = e("EMAIL_FILE_DIR", str(BASE_DIR / "var" / "mail"))
+        self.RESEND_API_KEY = e("RESEND_API_KEY", "").strip()
         self.SMTP_HOST = e("SMTP_HOST", "")
         self.SMTP_PORT = int(e("SMTP_PORT", "587"))
         self.SMTP_USER = e("SMTP_USER", "")

@@ -2,7 +2,7 @@
 {% block title %}Կոդի հաստատում — {{ foundation.name_hy }}{% endblock %}
 {% block content %}
 <h1>Մուտքագրիր կոդը</h1>
-<p>Մեկանգամյա կոդն ուղարկվել է <strong>{{ email }}</strong> հասցեին։ Եթե նամակը չես տեսնում, ստուգիր նաև «Սպամ» թղթապանակը։</p>
+<p>Մուտքագրիր <strong>{{ email }}</strong> հասցեով ստացած մեկանգամյա կոդը։ Եթե նամակը չես տեսնում, ստուգիր նաև «Սպամ» թղթապանակը։</p>
 <form method="post" class="card" novalidate>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="email" value="{{ email }}"><input type="hidden" name="next" value="{{ next }}">

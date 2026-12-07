@@ -1,9 +1,11 @@
-"""Էլեկտրոնային նամակներ․ SMTP կամ ֆայլային backend (զարգացման համար)։"""
+"""Էլեկտրոնային նամակներ․ Resend HTTPS, SMTP կամ տեղական զարգացման ֆայլեր։"""
 import smtplib
 import ssl
 import uuid
 from email.message import EmailMessage
 from pathlib import Path
+
+import requests
 
 from ..applications import STATUS_LABELS
 from ..db import loads
@@ -14,7 +16,26 @@ class EmailError(Exception):
     pass
 
 
+def configuration_error(cfg):
+    if cfg.EMAIL_BACKEND == "file":
+        if cfg.APP_ENV == "production" or cfg.RUNNING_ON_RENDER:
+            return "Ֆայլային նամակները թույլատրված են միայն տեղական զարգացման և փորձարկման համար"
+        return None
+    if cfg.EMAIL_BACKEND == "smtp":
+        return None if cfg.SMTP_HOST else "SMTP_HOST սահմանված չէ"
+    if cfg.EMAIL_BACKEND == "resend":
+        if not cfg.RESEND_API_KEY:
+            return "RESEND_API_KEY սահմանված չէ"
+        if not cfg.EMAIL_FROM or "example.invalid" in cfg.EMAIL_FROM:
+            return "EMAIL_FROM ուղարկողի հասցեն սահմանված չէ"
+        return None
+    return "Էլ. նամակների ուղարկման անհայտ ռեժիմ"
+
+
 def send(cfg, to, subject, body):
+    error = configuration_error(cfg)
+    if error:
+        raise EmailError(error)
     msg = EmailMessage()
     msg["From"] = cfg.EMAIL_FROM
     msg["To"] = to
@@ -22,20 +43,39 @@ def send(cfg, to, subject, body):
     msg["Message-ID"] = f"<{uuid.uuid4()}@apaga>"
     msg.set_content(body)
     if cfg.EMAIL_BACKEND == "file":
-        d = Path(cfg.EMAIL_FILE_DIR)
-        d.mkdir(parents=True, exist_ok=True)
-        (d / f"{uuid.uuid4().hex}.eml").write_bytes(bytes(msg))
+        try:
+            d = Path(cfg.EMAIL_FILE_DIR)
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"{uuid.uuid4().hex}.eml").write_bytes(bytes(msg))
+        except OSError as exc:
+            raise EmailError(type(exc).__name__) from exc
         return "file"
+    if cfg.EMAIL_BACKEND == "resend":
+        try:
+            response = requests.post(
+                "https://api.resend.com/emails",
+                headers={"Authorization": f"Bearer {cfg.RESEND_API_KEY}"},
+                json={"from": cfg.EMAIL_FROM, "to": [to], "subject": subject, "text": body},
+                timeout=20,
+            )
+            if not response.ok:
+                raise EmailError(f"Resend HTTP {response.status_code}")
+            result = response.json()
+            if not isinstance(result, dict) or not isinstance(result.get("id"), str) or not result["id"]:
+                raise EmailError("Resend-ը չի հաստատել նամակի ընդունումը")
+        except (requests.RequestException, ValueError) as exc:
+            raise EmailError(f"Resend {type(exc).__name__}") from exc
+        return "resend"
     if cfg.EMAIL_BACKEND == "smtp":
-        if not cfg.SMTP_HOST:
-            raise EmailError("SMTP_HOST սահմանված չէ")
         try:
             with smtplib.SMTP(cfg.SMTP_HOST, cfg.SMTP_PORT, timeout=20) as s:
                 if cfg.SMTP_STARTTLS:
                     s.starttls(context=ssl.create_default_context())
                 if cfg.SMTP_USER:
                     s.login(cfg.SMTP_USER, cfg.SMTP_PASSWORD)
-                s.send_message(msg)
+                refused = s.send_message(msg)
+                if refused:
+                    raise EmailError("SMTP-ն մերժել է ստացողին")
         except (smtplib.SMTPException, OSError) as e:
             raise EmailError(type(e).__name__)
         return "smtp"

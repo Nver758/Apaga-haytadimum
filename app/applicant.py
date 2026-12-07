@@ -17,6 +17,7 @@ from .timeutil import now_iso
 from .worker import ensure_preview
 
 bp = Blueprint("applicant", __name__)
+MAIL_UNAVAILABLE = "Էլ. նամակների ուղարկման ծառայությունը դեռ միացված չէ։ Խնդրում ենք կապվել հիմնադրամի հետ։"
 
 
 def _db():
@@ -38,13 +39,17 @@ def login():
     if g.get("applicant"):
         return redirect(url_for("applicant.me"))
     privacy = _db().one("SELECT title FROM page_content WHERE slug='privacy'")
-    error = None
+    mail_error = email_int.configuration_error(_cfg())
+    error = MAIL_UNAVAILABLE if mail_error else None
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         if not EMAIL_RE.match(email) or len(email) > 200:
             error = "Նշիր ճիշտ էլեկտրոնային հասցե։"
         elif not request.form.get("notice_ack"):
             error = "Շարունակելու համար ծանոթացիր տվյալների մշակման մասին ծանուցմանը։"
+        elif mail_error:
+            current_app.logger.error("OTP email configuration: %s", mail_error)
+            error = MAIL_UNAVAILABLE
         elif not security.rate_limit(f"otp-ip:{security.client_ip()}", security.otp_settings().get("max_sends_per_ip_hour", 200), 3600):
             error = "Չափազանց շատ հարցումներ այս ցանցից։ Փորձիր ավելի ուշ։"
         else:
@@ -56,15 +61,21 @@ def login():
                 subj, body = email_int.render(_db(), "otp", code=code, minutes=s["ttl_minutes"])
                 try:
                     email_int.send(_cfg(), email, subj, body)
-                except email_int.EmailError:
+                except email_int.EmailError as exc:
+                    _db().x("DELETE FROM otp_codes WHERE email=? AND code_hash=? AND consumed=0",
+                            (email, security.hmac_hash(email + ":" + code)))
+                    current_app.logger.error("OTP email delivery: %s", exc)
                     error = "Նամակը հնարավոր չեղավ ուղարկել։ Փորձիր քիչ անց կամ կապվիր հիմնադրամի հետ։"
                 if not error:
                     return redirect(url_for("applicant.verify", email=email, next=request.form.get("next", "")))
-    return render_template("applicant/login.html", error=error, privacy=privacy, next=request.values.get("next", ""))
+    return render_template("applicant/login.html", error=error, mail_unavailable=bool(mail_error),
+                           privacy=privacy, next=request.values.get("next", ""))
 
 
 @bp.route("/login/verify", methods=["GET", "POST"])
 def verify():
+    if email_int.configuration_error(_cfg()):
+        return redirect(url_for("applicant.login", next=request.values.get("next", "")))
     email = request.values.get("email", "").strip().lower()
     error = None
     if request.method == "POST":

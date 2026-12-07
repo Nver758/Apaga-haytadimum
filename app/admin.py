@@ -12,6 +12,7 @@ from . import outbox, security
 from .applications import (DEFAULT_PUBLIC_TEXT, STATUS_LABELS, SubmitError, allowed_transitions, anonymize, change_status,
                            create_info_request, staff_correct)
 from .db import audit, dumps, loads
+from .integrations import email as email_int
 from .integrations import excel as excel_int
 from .integrations import telegram as tg_int
 from .rules import (FORM_LABELS, STATE_LABELS, display_value, intake_state, load_fields, pair_label, parse_decimal,
@@ -210,7 +211,7 @@ def readiness(db, intake):
         ("stages", "Ընտրության հաջորդ փուլերը", bool(s.get("next_stages_text")), False),
         ("form", "Պարտադիր հարցերի ու փաստաթղթերի վերջնական կազմը (հրապարակված հարցաշար)", bool(fv_pub), False),
         ("storage", "Պահոց և վնասաբեր ֆայլերի ստուգում (clamd)", cfg.SCANNER == "clamd", True),
-        ("email", "Էլ. նամակների իրական կապակցում (SMTP)", cfg.EMAIL_BACKEND == "smtp" and bool(cfg.SMTP_HOST), True),
+        ("email", "Էլ. նամակների իրական կապակցում", cfg.EMAIL_BACKEND != "file" and not email_int.configuration_error(cfg), True),
         ("telegram", "Telegram-ի կապակցում և լիազորված ստացողներ", cfg.telegram_configured and cfg.TELEGRAM_SEND_ENABLED, True),
         ("retention", "Տվյալների պահպանման ժամկետներն ու քաղաքականությունը", bool(ret.get("decided")), False),
     ]
@@ -956,10 +957,13 @@ def integrations():
     rows = db.q(sql + " ORDER BY o.id DESC LIMIT 200", p)
     qrows, last_ok = outbox.queue_health(db)
     oldest = db.val("SELECT MIN(created_at) FROM outbox WHERE status IN ('queued','temp_error')")
+    email_error = email_int.configuration_error(cfg)
     conf = {
         "telegram": "Կապակցված" if cfg.telegram_configured and cfg.TELEGRAM_SEND_ENABLED else ("Բանալին կա, ուղարկումն անջատված է" if cfg.telegram_configured else "Կապակցված չէ"),
         "telegram_chats": len(cfg.TELEGRAM_CHAT_IDS),
-        "email": {"smtp": f"SMTP ({cfg.SMTP_HOST or 'հոսթ չկա'})", "file": "Ֆայլային (զարգացման)․ նամակները չեն ուղարկվում"}.get(cfg.EMAIL_BACKEND, cfg.EMAIL_BACKEND),
+        "email": {"smtp": f"SMTP ({cfg.SMTP_HOST or 'հոսթ չկա'})",
+                  "resend": "Resend HTTPS" + (f"․ {email_error}" if email_error else "․ կապակցված"),
+                  "file": "Ֆայլային (զարգացման)․ նամակները չեն ուղարկվում"}.get(cfg.EMAIL_BACKEND, cfg.EMAIL_BACKEND),
         "scanner": {"clamd": "ClamAV (clamd)", "dev-skip": "Անջատված (միայն զարգացման)", "none": "Կարգավորված չէ․ ֆայլերը մնում են կարանտինում"}.get(cfg.SCANNER, cfg.SCANNER),
         "storage": f"{cfg.STORAGE_BACKEND}",
     }
