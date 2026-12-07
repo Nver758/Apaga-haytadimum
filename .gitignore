@@ -1,0 +1,5 @@
+.env
+var/
+__pycache__/
+*.pyc
+tests/_measurements.json
